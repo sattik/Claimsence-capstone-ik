@@ -1,0 +1,86 @@
+{
+  "corpus_version": "1.0.0",
+  "note": "Synthetic wording for the capstone.",
+  "clauses": [
+    {
+      "clause_id": "POL-TERM-1.0",
+      "title": "Policy period",
+      "text": "Cover applies only to a loss that occurs on or between the effective date and the expiration date while the policy is active. A loss under a lapsed or cancelled policy, or outside the policy period, is not covered."
+    },
+    {
+      "clause_id": "POL-COLL-1.1",
+      "title": "Collision cover",
+      "text": "We pay for direct damage to the insured vehicle caused by collision with another vehicle or object, up to the collision limit, less the deductible."
+    },
+    {
+      "clause_id": "POL-COMP-1.2",
+      "title": "Comprehensive cover: weather and falling objects",
+      "text": "We pay for direct damage to the insured vehicle caused by windstorm, flood, hail or a falling object, up to the comprehensive limit, less the deductible."
+    },
+    {
+      "clause_id": "POL-COMP-1.3",
+      "title": "Comprehensive cover: animal strike",
+      "text": "We pay for direct damage to the insured vehicle caused by impact with an animal, up to the comprehensive limit, less the deductible. Such a loss is not treated as a collision."
+    },
+    {
+      "clause_id": "POL-DED-2.1",
+      "title": "Deductible",
+      "text": "The deductible shown for the policy is subtracted from each covered vehicle damage loss before payment."
+    },
+    {
+      "clause_id": "POL-DED-2.2",
+      "title": "Loss within the deductible",
+      "text": "No payment is due where the covered repair cost is equal to or less than the deductible."
+    },
+    {
+      "clause_id": "POL-DRV-3.0",
+      "title": "Covered drivers",
+      "text": "Cover applies while the insured vehicle is driven by the named insured, or by a person with the named insured's permission who is not an excluded driver."
+    },
+    {
+      "clause_id": "POL-EXCL-3.4",
+      "title": "Excluded driver",
+      "text": "We do not pay for any loss that occurs while the insured vehicle is operated by a driver listed as excluded on the policy."
+    },
+    {
+      "clause_id": "POL-SUB-4.2",
+      "title": "Third-party fault and recovery",
+      "text": "Where another party is at fault, we may pay a covered loss under this policy and recover the payment from that party or their insurer."
+    },
+    {
+      "clause_id": "POL-EXCL-5.1",
+      "title": "Rideshare and delivery use",
+      "text": "We do not pay for a loss that occurs while the vehicle is carrying passengers or goods for a fee through an app, unless a commercial rideshare endorsement is in force."
+    },
+    {
+      "clause_id": "POL-EXCL-5.4",
+      "title": "Racing and timed events",
+      "text": "We do not pay for a loss that occurs during racing, a speed contest or a timed track session, whether organised or not."
+    },
+    {
+      "clause_id": "POL-TL-6.1",
+      "title": "Total loss",
+      "text": "Where the estimated repair cost exceeds 75% of the vehicle's actual cash value, the claim is referred for total loss assessment."
+    },
+    {
+      "clause_id": "POL-BI-7.1",
+      "title": "Injury to the insured or passengers",
+      "text": "A claim that reports injury to the insured driver or a passenger is referred to a licensed adjuster for injury assessment before any decision."
+    },
+    {
+      "clause_id": "POL-BI-7.2",
+      "title": "Third-party bodily injury",
+      "text": "A claim that reports bodily injury to a third party, including a pedestrian, or a letter of representation, is referred to a licensed adjuster for liability assessment."
+    },
+    {
+      "clause_id": "POL-FRAUD-8.1",
+      "title": "Loss before cover began",
+      "text": "A claim is referred to the Special Investigations Unit where evidence indicates the damage existed before the policy took effect."
+    },
+    {
+      "clause_id": "POL-FRAUD-8.2",
+      "title": "Inconsistent account",
+      "text": "A claim is referred to the Special Investigations Unit where the reported time, place or circumstances conflict with other evidence, such as telematics, police or tow records."
+    }
+  ]
+}

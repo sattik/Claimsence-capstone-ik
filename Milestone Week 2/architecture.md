@@ -206,6 +206,33 @@ A part is an agent only if it has to interpret language or choose its next step 
 
 Injection screening can miss things. The real protection is that code owns access, dates, money and approvals.
 
+## Grounding
+
+| Rule | Enforced by |
+|---|---|
+| Every cited clause exists and was retrieved for this claim | `grounding.py` |
+| Every cited document belongs to this claim | `grounding.py` |
+| Judgments and positive findings carry citations | `contracts.py` |
+| The cited text supports the reasoning | Verifier agent |
+
+The clause wording is in `policy_clauses.json`. Any failure sends the claim to `MANUAL_REVIEW`. Document citations name a document, not yet a passage.
+
+## Observability
+
+**Logs:** one audit record per call (`AuditRecord`), with no claim content. **Traces:** request ID, claim ID, agent, model, tokens, latency and result for each step. Document text and prompts are not logged.
+
+| Metric | Proposed warning level |
+|---|---|
+| p95 latency per claim (the M5 alarm) | Over 15 s for 5 minutes |
+| Error rate | Over 5% in 5 minutes |
+| Call volume | Dashboard only |
+| Manual review rate | Over 10% in a day |
+| Citation or verifier failure rate | Over 2% in a day |
+| Adjuster override rate | Over 15% in a week |
+| Model cost per claim | Over $0.12 |
+| Latency per agent | Dashboard only |
+| Senior approvals waiting | Any older than 4 working hours |
+
 ## Where the boundary sits, and why
 
 | Concern | Owner | Reason |
