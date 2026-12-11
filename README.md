@@ -1,0 +1,26 @@
+# ClaimSense AI capstone
+
+A claims adjudication co-pilot for a motor insurer: it drafts a first decision with cited evidence, and a licensed adjuster confirms every outcome. Synthetic data only.
+
+## Where things are
+
+| Item | File |
+|---|---|
+| Progress | [TRACKER.md](TRACKER.md) |
+| Architectural decisions | [DECISIONS.md](DECISIONS.md) |
+| Milestone 1: charter, RACI, success criteria | [Milestone Week 1](Milestone%20Week%201/) |
+| Statement of work | [SoW.pdf](Milestone%20Week%202/SoW.pdf) |
+| Architecture | [architecture.md](Milestone%20Week%202/architecture.md) |
+| Pricing and risk register | [Week 2 document](Milestone%20Week%202/Claimsence%20milestone%20week%202.md) |
+| Typed contracts | [contracts.py](Milestone%20Week%202/contracts.py) |
+| Evaluation cases (current) | [cases_v1.json](Milestone%20Week%202/cases_v1.json) |
+
+## Check the contracts
+
+Needs Python 3.12 or later.
+
+```bash
+python3 -m venv .venv && source .venv/bin/activate
+pip install -r requirements.txt
+cd "Milestone Week 2" && python3 test_contracts.py
+```

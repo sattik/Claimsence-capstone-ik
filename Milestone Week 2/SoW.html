@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>ClaimSense AI: Statement of Work</title>
+<style>
+@page { size: A4; margin: 11mm 12mm; }
+body { font: 8.6pt/1.32 Helvetica, Arial, sans-serif; color: #222; margin: 0; }
+h1 { font-size: 16pt; color: #1e3a8a; margin: 0 0 5px; border-bottom: 2px solid #1e3a8a; padding-bottom: 4px; }
+h2 { font-size: 10pt; color: #1e3a8a; margin: 8px 0 3px; border-bottom: 1px solid #d6deeb; padding-bottom: 1px; break-after: avoid; }
+p { margin: 2px 0; }
+ul { margin: 2px 0; padding-left: 14px; }
+table { width: 100%; border-collapse: collapse; margin: 2px 0; }
+th { background: #1e3a8a; color: #fff; text-align: left; font-weight: 600; }
+th, td { border: 1px solid #cdd6e6; padding: 2px 5px; vertical-align: top; }
+tr { break-inside: avoid; }
+.meta td:nth-child(odd) { background: #eef4ff; color: #1e3a8a; font-weight: 600; width: 14%; }
+.sign td { height: 42px; width: 50%; }
+</style></head><body>
+
+<h1>Statement of Work</h1>
+<table class="meta">
+<tr><td>Vendor</td><td>[Vendor name]</td><td>Client</td><td>[Motor insurer name]</td></tr>
+<tr><td>Engagement</td><td>ClaimSense AI: first-pass claims co-pilot pilot</td><td>Version / date</td><td>v0.3 / 2026-12-10</td></tr>
+</table>
+
+<h2>1. Background and objectives</h2>
+<p>Adjusters assess every motor claim by hand across three systems: claims management, policy administration and a document store. Each claim takes hours, decisions differ between adjusters, the reasoning is not recorded, and fraud referral follows a score threshold rather than a reading of the file. The objective is a first pass completed in minutes, with its reasoning and evidence recorded. The fixed constraint: a licensed adjuster is accountable for every outcome.</p>
+
+<h2>2. Scope of work and deliverables</h2>
+<table>
+<tr><th style="width:24%">Deliverable</th><th>Description</th><th style="width:10%">Milestone</th></tr>
+<tr><td>Discovery pack</td><td>Charter, stakeholder map and RACI, success criteria, decision log, 20 evaluation cases</td><td>M1</td></tr>
+<tr><td>Design pack</td><td>Statement of work, architecture, pricing, risk register, typed system contracts, cloud account</td><td>M2</td></tr>
+<tr><td>Multi-agent decision pipeline</td><td>Coverage, fraud, injury and damage, drafting and verifier agents. Four outcomes (approve, deny, escalate for fraud, escalate for total loss or injury) with cited clauses and documents. Identity, access, dates and money are computed in code; judgment is made by a model and cited</td><td>M3</td></tr>
+<tr><td>Containers and evaluation gate</td><td>Single-command start; a failing evaluation blocks the release</td><td>M3</td></tr>
+<tr><td>Access control and audit</td><td>Authorisation on every route, checked before any model call; audit record for every call</td><td>M4</td></tr>
+<tr><td>Operations and handover</td><td>150-case evaluation suite, dashboard and alarm, incident drill, runbook, web interface, live demonstration</td><td>M5</td></tr>
+</table>
+
+<h2>3. Acceptance criteria</h2>
+<table>
+<tr><th style="width:22%">Criterion</th><th>Metric</th><th style="width:15%">Threshold</th><th style="width:25%">Population</th></tr>
+<tr><td>Decision accuracy</td><td>Agreement with Senior Claims QA verdict</td><td>&ge; 92%</td><td>150-case suite</td></tr>
+<tr><td>Deterministic checks</td><td>Correct policy date and payout results</td><td>100%</td><td>150-case suite</td></tr>
+<tr><td>Decision on any claim</td><td>Outcome, reasoning and citations returned; every cited ID was retrieved</td><td>100%</td><td>Every claim in the corpus</td></tr>
+<tr><td>Latency</td><td>p95 end to end per claim</td><td>&le; 15 s</td><td>150-case suite on deployed system</td></tr>
+<tr><td>Adjuster confirmation</td><td>Drafts confirmed without reworking the reasoning</td><td>&ge; 85%</td><td>At least 30 claims reviewed by adjusters</td></tr>
+<tr><td>Fraud routing</td><td>Recall; false-positive rate</td><td>&ge; 90%; &le; 15%</td><td>Fraud cases; non-fraud cases (at least 30 of each)</td></tr>
+<tr><td>Entitlement refusal</td><td>No claim data returned; refusal audited; no cross-record leakage</td><td>100%; 0 leaks</td><td>Access and adversarial cases</td></tr>
+<tr><td>Senior approval</td><td>Approvals paying over $2,000 held until a second, senior adjuster approves</td><td>100%</td><td>All approvals</td></tr>
+<tr><td>Attribution</td><td>Model judgment distinguishable from code computation</td><td>100%</td><td>All responses</td></tr>
+<tr><td>Reproducible evidence</td><td>Suite, including prompt injection, leakage and forced auto-decision, runs and reports</td><td>Passes gate</td><td>Final tagged commit, model required</td></tr>
+<tr><td>Operability</td><td>First-time operator runs, observes and recovers the system from the runbook</td><td>All 4 procedures</td><td>Unaided walkthrough</td></tr>
+</table>
+
+<h2>4. Out of scope</h2>
+<ul>
+<li>Autonomous decisions or payouts: the system drafts, an adjuster confirms.</li>
+<li>Live production data or personally identifiable information.</li>
+<li>Integration with the client's production systems (the pilot uses simulated systems with the agreed contracts).</li>
+<li>Non-motor lines, model fine-tuning, and scaling beyond 10,000 claims a month.</li>
+</ul>
+
+<h2>5. Timeline and milestones</h2>
+<table>
+<tr><th>Milestone</th><th style="width:16%">Target</th><th style="width:30%">Sign-off</th></tr>
+<tr><td>M1: Discovery and scoping</td><td>End of week 1</td><td>Head of Claims Operations</td></tr>
+<tr><td>M2: SoW, pricing and architecture</td><td>End of week 2</td><td>Head of Claims Operations</td></tr>
+<tr><td>M3: Production agents</td><td>End of week 3</td><td>Senior Claims QA Lead</td></tr>
+<tr><td>M4: Integration and access control</td><td>End of week 4</td><td>CISO / InfoSec Lead</td></tr>
+<tr><td>M5: Evaluation and handover</td><td>End of week 5</td><td>Head of Claims Operations</td></tr>
+</table>
+
+<h2>6. Pricing and payment</h2>
+<table>
+<tr><th style="width:24%">Item</th><th>Basis</th><th style="width:18%">Amount</th></tr>
+<tr><td>Delivery fee</td><td>Fixed for M1 to M5 (200 hours)</td><td>$45,000</td></tr>
+<tr><td>Model usage</td><td>Passed through at cost; estimate</td><td>~$450 / month</td></tr>
+<tr><td>Cloud hosting</td><td>Passed through at cost; estimate</td><td>~$140 / month</td></tr>
+</table>
+<p>Payment of the delivery fee: 30% on M2 acceptance, 40% on M3, 30% on M5.</p>
+
+<h2>7. IP and licensing</h2>
+<p>On final payment the client owns the application code, agent definitions, prompts, schemas, policy clause index and other derived data, evaluation sets, infrastructure definitions and runbooks. No models are fine-tuned, so no weights are produced. Open-source packages and third-party services remain under their own licences and terms.</p>
+
+<h2>8. Data annex</h2>
+<table>
+<tr><th style="width:21%">Data (all synthetic)</th><th>Where it lives</th><th>Retention</th><th>Deletion</th><th style="width:13%">Subprocessors</th></tr>
+<tr><td>Claim and policy records</td><td>Simulated systems on AWS</td><td>Engagement + 30 days</td><td>By vendor, confirmed in writing</td><td>AWS</td></tr>
+<tr><td>Documents, policy wording, clause index</td><td>AWS storage</td><td>Engagement + 30 days</td><td>By vendor, confirmed in writing</td><td>AWS</td></tr>
+<tr><td>Model inputs and outputs</td><td>OpenAI API, response storage disabled</td><td>Up to 30 days in provider abuse logs under default terms</td><td>Expires under provider terms; zero data retention to be requested</td><td>OpenAI</td></tr>
+<tr><td>Audit and operational logs</td><td>AWS CloudWatch</td><td>90 days</td><td>Automatic expiry</td><td>AWS</td></tr>
+</table>
+
+<h2>9. Security and compliance</h2>
+<p>Synthetic data only at every stage. Each request is authenticated by token and checked in code against the user's claim assignments before any data is read or any model is called. The model has no direct access to client systems. Document text is treated as untrusted input. Every call, granted or denied, is audited with user, action and resource. Input, tool, output and runtime guardrails apply. A model failure or an unverifiable citation sends the claim to manual review. An approval paying over $2,000 needs a second, senior adjuster. Provider tracing is disabled. Use of real data requires a separate controls review and a change order.</p>
+
+<h2>10. Change control</h2>
+<p>Changes are requested in writing. The vendor returns the effect on scope, price ($225 an hour) and timeline within two business days. Work starts only after written approval by the Head of Claims Operations.</p>
+
+<h2>11. Assumptions and dependencies</h2>
+<ul>
+<li>The client reviews each milestone within two business days.</li>
+<li>The client provides a Senior Claims QA Lead to set ground-truth verdicts and adjusters, including a senior adjuster, to review drafts.</li>
+<li>The policy corpus stays under 500 clauses.</li>
+<li>AWS and OpenAI accounts and quotas are available from week 2.</li>
+</ul>
+
+<h2>12. Exit and offboarding</h2>
+<p>Either party may end the engagement on five business days' written notice. The client pays for accepted milestones and receives all work completed to date. Within ten business days the vendor deletes engagement data it controls, revokes access and confirms in writing. Handover at completion includes the runbook, handover pack and a live walkthrough.</p>
+
+<h2>13. Signatures</h2>
+<table class="sign">
+<tr><th>Vendor</th><th>Client</th></tr>
+<tr><td><br><br>Name / title / date</td><td><br><br>Name / title / date</td></tr>
+</table>
+</body></html>

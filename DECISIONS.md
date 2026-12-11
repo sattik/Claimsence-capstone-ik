@@ -1,0 +1,77 @@
+# Architectural decisions
+
+## ADR-001: Separate Deterministic Code from LLM Judgment via Orchestration Wrapper
+
+- Date: 2026-12-10
+- Status: Accepted
+- Context: Policy date validation, deductible math, and user entitlement must never hallucinate, while policy clause interpretation and narrative fraud detection require semantic reasoning.
+- Decision: Implement identity verification, RBAC checks, policy active-date validation, and financial payout calculations in pure Python ahead of and around the OpenAI Agents SDK pipeline. Restrict agents strictly to unstructured text evaluation with Pydantic-enforced structured outputs.
+- Discarded Alternatives:
+  - End-to-End Agentic Tool Calling: Rejected because letting the LLM decide whether to call an authorization check violates the hard security boundary ("access control expressed as a model instruction" scores Weak on the rubric).
+  - Expanded Static Rule Table: Rejected because rules cannot detect narrative contradictions across unstructured police and repair reports.
+
+## ADR-002: Enforce Policy Clause Grounding via Chunk-Level IDs
+
+- Date: 2026-12-10
+- Status: Accepted
+- Context: Coverage decisions must cite the exact policy clauses relied upon, and citations must be verifiable against retrieved sources.
+- Decision: Index the synthetic policy corpus with deterministic clause identifiers (e.g., POL-COLL-4.2) and require the coverage agent's typed schema to return a list of clause_id strings validated post-generation against the retrieved context window.
+- Discarded Alternatives:
+  - Full-Policy Context Stuffing without IDs: Rejected because models frequently paraphrase or misattribute section numbers when given unindexed walls of text, failing the grounded citation requirement.
+
+## ADR-003: Pre-Invocation Code-Level RBAC with Immutable Audit Logging
+
+- Date: 2026-12-10
+- Status: Accepted
+- Context: Unauthorized users must receive zero claim data, and every request (granted or denied) must be logged with user, action, and resource.
+- Decision: Place an authentication and entitlement middleware layer in the API gateway (e.g., FastAPI dependency) that validates JWT claims against claim ownership before fetching claim documents or invoking any agent, emitting a structured JSON audit log to stdout/CloudWatch on every exit path.
+- Discarded Alternatives:
+  - Post-Retrieval Filtering: Rejected because loading restricted claim data into memory or model context before checking permissions creates a side-channel and prompt-injection leakage risk.
+
+## ADR-004: Five agents run by a code orchestrator
+
+- Date: 2026-12-10
+- Status: Accepted
+- Context: Coverage, fraud, injury and the drafted reasoning each need judgment, and no model may decide to skip a check.
+- Decision: Coverage, fraud, and injury and damage agents run in parallel, then a drafting agent, then a verifier. Code calls them and passes typed findings between them.
+- Discarded alternatives:
+  - Supervisor or triage agent with handoffs: a model would decide which checks run.
+  - One agent for everything: a wrong decision could not be traced.
+  - A research agent that gathers the file: fetching is a lookup by ID, and injected text could steer it.
+
+## ADR-005: Second approval for payouts over $2,000
+
+- Date: 2026-12-10
+- Status: Accepted
+- Context: Every claim already has an adjuster. Larger payouts need a second person.
+- Decision: An approval whose net payout is over $2,000, including an adjuster override to approve, waits for a different senior adjuster.
+- Discarded alternatives:
+  - Apply the limit to the repair estimate: 16 of 19 sample cases would need a second approval.
+  - A higher limit such as $10,000: rejected in favour of a cautious pilot limit.
+
+## ADR-006: Failures go to manual review
+
+- Date: 2026-12-10
+- Status: Accepted
+- Context: A model error, timeout or unsupported citation must not produce a decision.
+- Decision: Return MANUAL_REVIEW, marked DETERMINISTIC_FALLBACK, with no first decision.
+- Discarded alternatives:
+  - Fall back to deny or fraud escalation: it would record a judgment nobody made and distort the metrics.
+
+## ADR-007: Idempotency key built from claim inputs
+
+- Date: 2026-12-10
+- Status: Accepted
+- Context: Retries and redeploys must not write duplicate drafts.
+- Decision: SHA-256 of the claim, policy and documents. A change in inputs creates a new draft.
+- Discarded alternatives:
+  - Include the commit SHA or model text: a redeploy or reworded reasoning would create duplicates.
+
+## ADR-008: Policy not in force is denied by code
+
+- Date: 2026-12-10
+- Status: Accepted
+- Context: Policy status and dates are exact facts.
+- Decision: A lapsed, cancelled or out-of-date policy is denied with a cited clause and no model call.
+- Discarded alternatives:
+  - Send every claim to the model: document text could try to override the dates.
