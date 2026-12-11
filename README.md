@@ -13,6 +13,8 @@ A claims adjudication co-pilot for a motor insurer: it drafts a first decision w
 | Architecture | [architecture.md](Milestone%20Week%202/architecture.md) |
 | Pricing and risk register | [Week 2 document](Milestone%20Week%202/Claimsence%20milestone%20week%202.md) |
 | Typed contracts | [contracts.py](Milestone%20Week%202/contracts.py) |
+| Policy clause corpus | [policy_clauses.json](Milestone%20Week%202/policy_clauses.json) |
+| Citation checks | [grounding.py](Milestone%20Week%202/grounding.py) |
 | Evaluation cases (current) | [cases_v1.json](Milestone%20Week%202/cases_v1.json) |
 
 ## Check the contracts
@@ -22,5 +24,5 @@ Needs Python 3.12 or later.
 ```bash
 python3 -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
-cd "Milestone Week 2" && python3 test_contracts.py
+cd "Milestone Week 2" && python3 test_contracts.py && python3 test_grounding.py
 ```

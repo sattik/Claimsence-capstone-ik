@@ -10,13 +10,13 @@ Last updated: 2026-12-10
 |---|---|---|
 | Milestone 1: Discovery and scoping | 5 | 5 |
 | Milestone 2: SoW, pricing, architecture | 6 | 7 |
-| Submission 1: Checkpoint | 0 | 4 |
+| Submission 1: Checkpoint | 1 | 4 |
 | Milestone 3: Production agents | 0 | 5 |
 | Milestone 4: Integration and access control | 0 | 5 |
 | Milestone 5: Evaluation and handover | 0 | 6 |
 | Submission 2: Final | 0 | 6 |
 
-**Next up:** F6, then Submission 1. AWS setup (M2.7) is deferred
+**Next up:** Submission 1 (S1.2 to S1.4), then F6. AWS setup (M2.7) is deferred
 
 **Blockers:** AWS CLI not installed (needed for M2.7); `docker` and `terraform` not found on the PATH (Docker needed for Week 3)
 
@@ -50,7 +50,7 @@ Last updated: 2026-12-10
 
 ## Submission 1: Checkpoint (due before the Week 3 session)
 
-- [ ] S1.1 Capstone repository URL
+- [x] S1.1 Capstone repository URL: https://github.com/sattik/Claimsence-capstone-ik
 - [ ] S1.2 Declaration of completed Milestone 1 and 2 deliverables
 - [ ] S1.3 Screenshot of the running service or provisioned resources
 - [ ] S1.4 Statement of outstanding blockers

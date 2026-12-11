@@ -3,7 +3,7 @@ import json
 from datetime import date, datetime
 from enum import Enum
 from typing import Annotated, Literal, Optional
-from pydantic import BaseModel, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 
 NonNegativeAmount = Annotated[float, Field(ge=0)]
@@ -242,6 +242,12 @@ class InjuryDamageFinding(BaseModel):
     reasoning: str
     cited_doc_ids: list[str] = Field(default_factory=list)
 
+    @model_validator(mode="after")
+    def indication_needs_evidence(self):
+        if (self.injury_indicated or self.structural_damage_indicated) and not self.cited_doc_ids:
+            raise ValueError("an injury or structural damage finding must cite a document")
+        return self
+
 
 class VerificationResult(BaseModel):
     supported: bool
@@ -253,8 +259,8 @@ class ModelJudgmentBlock(BaseModel):
     proposed_outcome: DecisionOutcome
     confidence: Confidence
     reasoning: str
-    cited_clause_ids: list[str]
-    cited_doc_ids: list[str]
+    cited_clause_ids: list[str] = Field(..., min_length=1)
+    cited_doc_ids: list[str] = Field(..., min_length=1)
     narrative_inconsistencies_found: list[str] = Field(default_factory=list)
 
 
@@ -287,4 +293,25 @@ class AdjudicationResponse(BaseModel):
             raise ValueError("an approval needs a payout amount")
         if self.requires_senior_approval != needs_senior_approval(self.final_outcome, payout):
             raise ValueError("requires_senior_approval does not match the approval limit")
+        return self
+
+
+# --- 5. Audit record: one per call, granted or denied. Holds no claim content. ---
+class AuditRecord(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    event_id: str
+    timestamp: datetime
+    request_id: str
+    user_id: str  # "anonymous" when there is no valid token
+    role: Optional[Literal["adjuster", "senior_adjuster", "qa_lead"]] = None
+    action: Literal["READ_CLAIM", "ADJUDICATE", "CONFIRM", "SENIOR_APPROVE"]
+    resource: str = Field(..., min_length=1)  # for example claim:CLM-001
+    result: Literal["GRANTED", "DENIED"]
+    reason: Optional[Literal["NOT_ASSIGNED", "NO_VALID_TOKEN", "ROLE_NOT_PERMITTED"]] = None
+
+    @model_validator(mode="after")
+    def denial_needs_reason(self):
+        if (self.result == "DENIED") != (self.reason is not None):
+            raise ValueError("a denial needs a reason, and a grant must not have one")
         return self
