@@ -14,6 +14,7 @@ Add an entry whenever a test, evaluation run or review shows a problem. Use the 
 | 4 | Sonnet 5.5 | Switched to a stronger model | 17/21 |
 | 5 | Sonnet 5.5 | Verifier told the decision precedence is a system rule | 20/21 |
 | 6 | Sonnet 5.5 | Added POL-STR-6.2, EVAL-005 now escalates, new EVAL-023 (22 cases) | 21/22 |
+| 7 | Sonnet 5.5 | First CI gate run on `main`, in the container (22 cases) | 20/22 |
 
 Every run, on every model, had **zero wrong approvals**. Each failure was a fallback to `MANUAL_REVIEW`.
 
@@ -184,6 +185,25 @@ Runs 1 to 5 used 21 cases; run 6 used 22 after EVAL-023 was added. Both exclude 
 **Status.** **Open.** One run per model cannot separate a real regression from a flake. Next step: run the full set three times, report the pass range, and gate CI on that range instead of one number.
 
 **Lesson.** The grounding check turned a wrong citation into a safe fallback, which is its job. Treat a single miss as a hypothesis until a repeat run confirms it.
+
+---
+
+## L12. The first CI run: the gate worked, and showed two recurring misses
+
+**Symptom.** The first gate run on `main` failed, then passed on re-run, and the image push was denied once.
+
+**Evidence.**
+- Run with no secret: `Add the OPENROUTER_API_KEY secret`, the `evaluate` job failed in 56 s and the push job was skipped. No image was published.
+- Run with the secret: `20/22 passed`, `GATE PASSED: 20/22 passed (minimum 20), no wrong approvals`. Two fallbacks: EVAL-002 (`verifier: POL-DED-2.2 is not applied by code because the repair exceeds the deductible`) and EVAL-010 (`clause POL-STR-6.2 was not retrieved`).
+- First image push: `error from registry: denied` after the layers uploaded. The package then showed the repo linked as source with Admin access, and a re-run of only the push job succeeded.
+
+**Cause.** (1) By design, a missing secret blocks the pipeline. (2) EVAL-010 has now cited `POL-STR-6.2` unretrieved in 2 of 6 runs (L11), so it is a tendency and not a one-off: naming the clause in the drafting prompt tempts a stray citation on small claims. (3) EVAL-002: the verifier judged a statement about a rule that did not fire as unsupported. (4) The first GHCR push creates and links the package, and the manifest step was denied until that finished.
+
+**Change.** None to the code. The gate tolerated both misses, as ADR-009 intends. The package settings needed no change.
+
+**Status.** **Open** for (2) and (3). Next: repeat runs to see how often each recurs, then consider telling the drafter to cite structural-damage clauses only when the injury finding is structural, and telling the verifier that statements about rules that did not apply are supported by the empty `code_applied_clauses`.
+
+**Lesson.** A tolerant gate lets known misses through, so keep a list of them here. Check that a failure path (no secret) actually blocks the push before relying on it.
 
 ---
 
