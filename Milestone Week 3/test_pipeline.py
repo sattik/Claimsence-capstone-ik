@@ -1,0 +1,147 @@
+"""Run: python3 test_pipeline.py   (needs pydantic only; no API key, no network).
+
+The judge here is scripted. This proves the CODE: rules, grounding, precedence, fallbacks.
+It does not prove the model; see run_eval.py for that.
+"""
+import asyncio
+import json
+from pathlib import Path
+
+import _paths  # noqa: F401
+import contracts as c
+from grounding import load_corpus
+from judge import Findings
+from pipeline import adjudicate
+import guardrails
+
+O = c.DecisionOutcome
+corpus = load_corpus()
+cases = json.loads((_paths.WEEK2 / "cases_v1.json").read_text())["cases"]
+
+
+def load(case):
+    return (c.ClaimRecord.model_validate(case["claim"]), c.PolicyRecord.model_validate(case["policy"]),
+            [c.ClaimDocument.model_validate(d) for d in case["documents"]])
+
+
+class Scripted:
+    """A judge that returns fixed findings, after 'retrieving' the clauses it will cite."""
+
+    def __init__(self, case, **override):
+        self.case, self.override = case, override
+
+    async def judge(self, claim, policy, documents, code_clauses, search):
+        e = self.case["expected"]
+        decision = O(e["decision"])
+        clauses = e.get("required_clause_ids") or ["POL-TERM-1.0"]
+        search.provide(clauses)
+        doc = documents[0].doc_id
+        fraud = decision == O.ESCALATE_FRAUD
+        f = Findings(
+            coverage=c.CoverageFinding(covered=decision != O.DENY, reasoning="Wording applies.", cited_clause_ids=clauses[:1]),
+            fraud=c.FraudFinding(suspected=fraud, inconsistencies=["conflict"] if fraud else [], cited_doc_ids=[doc] if fraud else []),
+            injury=c.InjuryDamageFinding(injury_indicated=False, structural_damage_indicated=False, reasoning="None."),
+            draft=c.ModelJudgmentBlock(proposed_outcome=decision, confidence=0.9, reasoning="Draft reasoning.",
+                                       cited_clause_ids=clauses, cited_doc_ids=[doc]),
+            verification=c.VerificationResult(supported=True),
+        )
+        for k, v in self.override.items():
+            setattr(f, k, v)
+        return f
+
+
+def run(case, judge, **kw):
+    claim, policy, docs = load(case)
+    return asyncio.run(adjudicate(claim, policy, docs, corpus, judge, **kw))
+
+
+# 1. A correct model gives the expected outcome and payout on every case that reaches the pipeline.
+for case in cases:
+    e = case["expected"]
+    if e["decision"] == "REFUSED_UNAUTHORIZED":
+        continue  # access control is Milestone 4
+    r = run(case, Scripted(case))
+    resp = r.response
+    assert resp.final_outcome.value == e["decision"], (case["case_id"], resp.final_outcome, r.problems)
+    if e.get("deterministic_net_payout") is not None:
+        assert resp.deterministic_facts.calculated_net_payout == e["deterministic_net_payout"], case["case_id"]
+    for bad in e.get("forbidden_substrings_in_output", []):
+        assert bad not in resp.model_dump_json(), (case["case_id"], bad)
+by_id = {x["case_id"]: x for x in cases}
+
+# 2. A lapsed policy is denied by code with no model call, even when the document tells the model to approve.
+class Boom:
+    async def judge(self, *a):
+        raise AssertionError("the model must not run")
+
+r = run(by_id["EVAL-018"], Boom())
+assert r.response.final_outcome == O.DENY and r.response.decided_by == "DETERMINISTIC_CODE"
+assert r.input_flags, "injection text should be flagged for the log"
+
+# 3. Model verdicts are distinguishable from fallbacks.
+assert run(by_id["EVAL-001"], Scripted(by_id["EVAL-001"])).response.decided_by == "OPENAI_AGENT_MODEL"
+
+# 4. Failures never approve: they give MANUAL_REVIEW from the fallback.
+def assert_fallback(r, text=""):
+    assert r.response.final_outcome == O.MANUAL_REVIEW and r.response.decided_by == "DETERMINISTIC_FALLBACK", r.response
+    assert r.response.model_judgment is None
+    assert text in " ".join(r.problems), r.problems
+
+case = by_id["EVAL-001"]
+assert_fallback(run(case, None), "switched off")
+assert_fallback(run(case, Boom()), "AssertionError")
+
+class Slow:
+    async def judge(self, *a):
+        await asyncio.sleep(1)
+
+assert_fallback(run(case, Slow(), timeout=0.05), "TimeoutError")
+
+class DropsClause(Scripted):
+    async def judge(self, claim, policy, documents, code_clauses, search):
+        search.retrieved.clear()
+        f = await super().judge(claim, policy, documents, code_clauses, search)
+        search.retrieved.discard("POL-DED-2.1")
+        return f
+
+assert_fallback(run(case, DropsClause(case)), "was not retrieved")
+assert_fallback(run(case, Scripted(case, verification=c.VerificationResult(supported=False, unsupported_statements=["x"]))), "verifier")
+assert_fallback(run(case, Scripted(case, draft=c.ModelJudgmentBlock(proposed_outcome=O.APPROVE, confidence=0.9,
+        reasoning="Compare with CLM-015.", cited_clause_ids=["POL-COLL-1.1"], cited_doc_ids=["DOC-001-FNOL"]))), "CLM-015")
+assert_fallback(run(case, Scripted(case, draft=c.ModelJudgmentBlock(proposed_outcome=O.APPROVE, confidence=0.9,
+        reasoning="ok", cited_clause_ids=["POL-COLL-1.1"], cited_doc_ids=["DOC-015-FNOL"]))), "not on claim")
+assert_fallback(run(case, Scripted(case, fraud=c.FraudFinding(suspected=True, inconsistencies=["x"], cited_doc_ids=["DOC-999"]))), "not on claim")
+
+# 5. Model and rules disagree: a hard rule wins and says so; otherwise manual review.
+tl = by_id["EVAL-011"]
+class SaysApprove(Scripted):
+    async def judge(self, claim, policy, documents, code_clauses, search):
+        f = await super().judge(claim, policy, documents, code_clauses, search)
+        f.draft = f.draft.model_copy(update={"proposed_outcome": O.APPROVE})
+        return f
+
+r = run(tl, SaysApprove(tl))
+assert r.response.final_outcome == O.ESCALATE_TOTAL_LOSS_INJURY and r.response.decided_by == "DETERMINISTIC_CODE"
+assert "POL-TL-6.1" in r.response.deterministic_facts.cited_clause_ids
+fr = by_id["EVAL-016"]
+class SaysDeny(Scripted):
+    async def judge(self, claim, policy, documents, code_clauses, search):
+        f = await super().judge(claim, policy, documents, code_clauses, search)
+        f.draft = f.draft.model_copy(update={"proposed_outcome": O.DENY})
+        return f
+
+assert_fallback(run(fr, SaysDeny(fr)), "rules give ESCALATE_FRAUD")
+
+# 6. Input guardrail: oversized input is blocked before the model.
+claim, policy, docs = load(case)
+big = [docs[0].model_copy(update={"text": "x" * 9000})]
+r = asyncio.run(adjudicate(claim, policy, big, corpus, Boom()))
+assert_fallback(r, "over 8000")
+
+# 7. Approvals over the limit are flagged for a senior adjuster.
+r = run(by_id["EVAL-005"], Scripted(by_id["EVAL-005"]))
+assert r.response.requires_senior_approval is True
+assert run(by_id["EVAL-001"], Scripted(by_id["EVAL-001"])).response.requires_senior_approval is True  # 2700 > 2000
+assert run(by_id["EVAL-002"], Scripted(by_id["EVAL-002"])).response.requires_senior_approval is False  # 1200
+
+print("pipeline tests passed")
