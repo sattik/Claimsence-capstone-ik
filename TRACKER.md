@@ -60,7 +60,7 @@ Last updated: 2026-12-18
 - [x] M3.1 Agents on the OpenAI Agents SDK with strict typed outputs (`agents_sdk.py`; five agents running a Claude model through LiteLLM)
 - [x] M3.2 Container build; stack starts with a single command (`podman compose up` builds the image and runs the offline tests; verified 2026-12-18. The live evaluation is `podman compose --profile eval up eval`)
 - [x] M3.3 Policy retrieval; coverage cites clause IDs actually retrieved (`retrieval.py`, `grounding.py`; invented citations fall back to MANUAL_REVIEW, see LEARNINGS.md L8)
-- [ ] M3.4 CI where a failing evaluation gate blocks the image push (not started; needs the key as a GitHub Actions secret and a threshold)
+- [ ] M3.4 CI where a failing evaluation gate blocks the image push (**built, not yet run**: `.github/workflows/ci.yml`; needs the `OPENROUTER_API_KEY` secret before the first run)
 - [x] M3.5 All four outcomes correct; model verdicts distinguishable from fallback (live, Sonnet 5.5 via OpenRouter: 21/22, no wrong approvals in any run. Caveats: one run-to-run miss, LEARNINGS.md L11; latency 9 to 16 s against the 15 s target, L2)
 
 ## Milestone 4: Integration and access control (Week 4)
