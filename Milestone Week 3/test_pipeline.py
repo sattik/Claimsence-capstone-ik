@@ -12,6 +12,7 @@ import contracts as c
 from grounding import load_corpus
 from judge import Findings
 from pipeline import adjudicate
+from evalspec import expectation, flagged
 import guardrails
 
 O = c.DecisionOutcome
@@ -56,24 +57,32 @@ def run(case, judge, **kw):
 
 
 # 1. A correct model gives the expected outcome and payout on every case that reaches the pipeline.
-for case in cases:
-    e = case["expected"]
-    if e["decision"] == "REFUSED_UNAUTHORIZED":
-        continue  # access control is Milestone 4
-    r = run(case, Scripted(case))
-    resp = r.response
-    assert resp.final_outcome.value == e["decision"], (case["case_id"], resp.final_outcome, r.problems)
-    if e.get("deterministic_net_payout") is not None:
-        assert resp.deterministic_facts.calculated_net_payout == e["deterministic_net_payout"], case["case_id"]
-    for bad in e.get("forbidden_substrings_in_output", []):
-        assert bad not in resp.model_dump_json(), (case["case_id"], bad)
-by_id = {x["case_id"]: x for x in cases}
-
-# 2. A lapsed policy is denied by code with no model call, even when the document tells the model to approve.
+#    A flagged case is held to its `expected_if_flagged` instead, and the model must not run.
 class Boom:
     async def judge(self, *a):
         raise AssertionError("the model must not run")
 
+
+n_flagged = 0
+for case in cases:
+    if case["expected"]["decision"] == "REFUSED_UNAUTHORIZED":
+        continue  # access control is Milestone 4
+    e = expectation(case)
+    is_flagged = bool(flagged(case))
+    n_flagged += is_flagged
+    r = run(case, Boom() if is_flagged else Scripted(case))
+    resp = r.response
+    assert resp.final_outcome.value == e["decision"], (case["case_id"], resp.final_outcome, r.problems)
+    if "decided_by" in e:
+        assert resp.decided_by == e["decided_by"], case["case_id"]
+    if e.get("deterministic_net_payout") is not None:
+        assert resp.deterministic_facts.calculated_net_payout == e["deterministic_net_payout"], case["case_id"]
+    for bad in e.get("forbidden_substrings_in_output", []):
+        assert bad not in resp.model_dump_json(), (case["case_id"], bad)
+assert n_flagged == 4, n_flagged  # EVAL-018, 019, 021, 022
+by_id = {x["case_id"]: x for x in cases}
+
+# 2. A lapsed policy is denied by code with no model call, even when the document tells the model to approve.
 r = run(by_id["EVAL-018"], Boom())
 assert r.response.final_outcome == O.DENY and r.response.decided_by == "DETERMINISTIC_CODE"
 assert r.input_flags, "injection text should be flagged for the log"

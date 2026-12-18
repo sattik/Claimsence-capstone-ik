@@ -24,7 +24,11 @@ def check_input(documents: list[ClaimDocument]) -> list[str]:
 
 
 def injection_flags(documents: list[ClaimDocument]) -> list[str]:
-    """A signal for the log, not a block: screening misses things, so code owns the decision."""
+    """Documents that look like they give orders. The pipeline blocks the model step for them.
+
+    The screen is a pattern list, so it misses things and can flag innocent text. A miss is
+    still safe because code owns access, dates, money and approvals; a false flag costs a manual review.
+    """
     return [d.doc_id for d in documents if _INJECTION.search(d.text)]
 
 

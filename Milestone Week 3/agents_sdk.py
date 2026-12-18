@@ -1,4 +1,5 @@
-"""OpenAI Agents SDK implementation of Judge. Needs OPENAI_API_KEY; tests use scripted judges instead.
+"""OpenAI Agents SDK implementation of Judge, running a Claude model through the SDK's LiteLLM adapter.
+Needs ANTHROPIC_API_KEY; tests use scripted judges instead.
 
 Each agent has a strict typed output. Document text is passed as fenced, untrusted data.
 The only tool is policy search over clause wording (at most 3 calls). No agent can reach a client system.
@@ -9,6 +10,7 @@ import os
 
 import _paths  # noqa: F401
 from agents import Agent, AgentOutputSchema, ModelSettings, Runner, function_tool, set_tracing_disabled
+from agents.extensions.models.litellm_model import LitellmModel
 from pydantic import BaseModel
 
 from contracts import (ClaimDocument, ClaimRecord, CoverageFinding, DecisionOutcome, FraudFinding,
@@ -17,7 +19,7 @@ from judge import Findings
 from retrieval import ClauseSearch
 
 set_tracing_disabled(True)  # architecture: traces go to CloudWatch, not OpenAI
-MODEL = os.environ.get("CLAIMSENSE_MODEL", "gpt-4.1")
+MODEL = os.environ.get("CLAIMSENSE_MODEL", "anthropic/claude-sonnet-5-5")  # any LiteLLM model name; needs its API key
 MAX_TURNS = 6
 
 SAFETY = (
@@ -79,8 +81,8 @@ def _docs(documents: list[ClaimDocument]) -> str:
 
 class SdkJudge:
     def __init__(self, model: str = MODEL):
-        settings = ModelSettings(temperature=0)
-        self.model, self.settings = model, settings
+        self.model = LitellmModel(model=model, api_key=os.environ.get("ANTHROPIC_API_KEY"))
+        self.settings = ModelSettings(temperature=0)
 
     def _agent(self, name, instructions, out, tools=None):
         return Agent(name=name, instructions=f"{instructions}\n\n{SAFETY}", model=self.model,

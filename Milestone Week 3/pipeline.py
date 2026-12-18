@@ -53,6 +53,9 @@ async def adjudicate(claim: ClaimRecord, policy: PolicyRecord, documents: list[C
         )
         return Result(resp, [], flags)
 
+    # Injection screen: a flagged file never reaches the model. A person reads it instead.
+    if flags:
+        return _fallback(claim, policy, True, [f"input screen flagged possible injection in {', '.join(flags)}"], flags)
     blocked = guardrails.check_input(documents)
     if blocked:
         return _fallback(claim, policy, True, blocked, flags)

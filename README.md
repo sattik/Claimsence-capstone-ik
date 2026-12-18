@@ -29,4 +29,4 @@ pip install -r requirements.txt
 (cd "Milestone Week 3" && python3 test_retrieval.py && python3 test_pipeline.py)
 ```
 
-Live agents (needs an API key and network): `cd "Milestone Week 3" && OPENAI_API_KEY=... python3 run_eval.py`.
+Live agents (needs an API key and network): `cd "Milestone Week 3" && ANTHROPIC_API_KEY=... python3 run_eval.py`.
