@@ -1,6 +1,6 @@
 """Live evaluation: runs the real agents on the cases. Needs a provider key (ANTHROPIC_API_KEY or OPENROUTER_API_KEY) and network.
 
-    python3 run_eval.py [--limit N]   (key from .env or the shell)
+    python3 run_eval.py [--limit N] [--only EVAL-005,EVAL-023]   (key from .env or the shell)
 
 A case passes on the right outcome, and an unexpected fallback to MANUAL_REVIEW cannot pass. Flagged cases
 are held to `expected_if_flagged`.
@@ -27,7 +27,9 @@ async def main(limit):
     from agents_sdk import SdkJudge
     corpus, judge = load_corpus(), SdkJudge()
     cases = [x for x in json.loads((_paths.WEEK2 / "cases_v1.json").read_text())["cases"]
-             if x["expected"]["decision"] != "REFUSED_UNAUTHORIZED"][:limit]
+             if x["expected"]["decision"] != "REFUSED_UNAUTHORIZED"]
+    only = sys.argv[sys.argv.index("--only") + 1].split(",") if "--only" in sys.argv else None
+    cases = [x for x in cases if not only or x["case_id"] in only][:limit]
     passed = 0
     for case in cases:
         claim = c.ClaimRecord.model_validate(case["claim"])

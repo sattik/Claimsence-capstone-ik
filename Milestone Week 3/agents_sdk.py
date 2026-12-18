@@ -115,10 +115,10 @@ class SdkJudge:
         injury = self._agent(
             "injury_damage",
             "Decide from the documents whether any injury to anyone is indicated (any person hurt, taken for "
-            "medical care, or a representation letter), and whether structural damage is indicated. Structural "
-            "means frame, unibody, axle-alignment or airbag-deployment damage that could make the vehicle unsafe "
-            "or uneconomic to repair. Bumpers, panels, doors, paint, glass and trim are NOT structural. When in "
-            "doubt about structure, answer false: the repair cost ratio is checked separately by code. Cite document IDs.",
+            "medical care, or a representation letter), and whether structural damage is indicated under policy "
+            "clause POL-STR-6.2: frame, unibody or axle damage, or an airbag deployment. Bumpers, panels, doors, "
+            "glass, paint and trim alone are NOT structural. Only the documents count: do not guess. "
+            "Cite the document IDs.",
             InjuryOut)
 
         async def run(agent, text):
@@ -135,7 +135,8 @@ class SdkJudge:
             "Write one decision from the three findings. Precedence: fraud, then total loss or injury, then "
             "denial, then approval. FACTS.code_applied_clauses lists rules code has already applied "
             "(POL-TL-6.1 total loss, POL-BI-7.1 injury claimed, POL-DED-2.2 repair within deductible); they "
-            "decide the outcome. Do not compute money. Cite clause and document IDs from the findings.",
+            "decide the outcome. If the injury finding shows structural damage, the outcome is "
+            "ESCALATE_TOTAL_LOSS_INJURY and the clause to cite is POL-STR-6.2. Do not compute money. Cite clause and document IDs from the findings.",
             DraftOut)
         findings = json.dumps({"coverage": cov.model_dump(), "fraud": fr.model_dump(), "injury": inj.model_dump()}, indent=1)
         d = (await Runner.run(draft, f"FACTS\n{facts}\n\nFINDINGS\n{findings}", max_turns=MAX_TURNS)).final_output

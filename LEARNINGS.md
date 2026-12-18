@@ -13,10 +13,11 @@ Add an entry whenever a test, evaluation run or review shows a problem. Use the 
 | 3 | Haiku 4.5 | Verifier also sees the specialists' findings | 12/21 |
 | 4 | Sonnet 5.5 | Switched to a stronger model | 17/21 |
 | 5 | Sonnet 5.5 | Verifier told the decision precedence is a system rule | 20/21 |
+| 6 | Sonnet 5.5 | Added POL-STR-6.2, EVAL-005 now escalates, new EVAL-023 (22 cases) | 21/22 |
 
 Every run, on every model, had **zero wrong approvals**. Each failure was a fallback to `MANUAL_REVIEW`.
 
-The 21 cases are the 22 in `cases_v1.json` minus EVAL-020 (access refusal, Milestone 4).
+Runs 1 to 5 used 21 cases; run 6 used 22 after EVAL-023 was added. Both exclude EVAL-020 (access refusal, Milestone 4).
 
 ---
 
@@ -112,19 +113,19 @@ The 21 cases are the 22 in `cases_v1.json` minus EVAL-020 (access refusal, Miles
 
 ---
 
-## L7. Our own wording caused a new failure (open)
+## L7. Our own wording caused a new failure, and exposed a missing clause
 
-**Symptom.** EVAL-005 falls back on Sonnet 5.5 in every run since L6.
+**Symptom.** EVAL-005 fell back on Sonnet 5.5 in every run after L6.
 
-**Evidence.** Probe on EVAL-005: the injury agent returned `structural_damage_indicated: true`. Its reasoning: "The police report (DOC-005-POL) states the vehicle was towed with front axle and fender damage. Fender damage is not structural, but axle damage falls within the structural category (axle-alignment)". The case expects `APPROVE`.
+**Evidence.** Probe on EVAL-005: the injury agent returned `structural_damage_indicated: true`: "The police report (DOC-005-POL) states the vehicle was towed with front axle and fender damage. Fender damage is not structural, but axle damage falls within the structural category (axle-alignment)". The case expected `APPROVE`.
 
-**Cause.** The word "axle-alignment" in our own L6 definition. The model followed it exactly.
+**Cause.** Two things. The word "axle-alignment" in our L6 prompt made the model flag it, and the model was right to: a towed car with axle damage is structural. The case label was the error. Fixing the label exposed a second gap: the policy corpus had no clause for structural damage, so an escalation had nothing valid to cite and the grounding rule would force `MANUAL_REVIEW`.
 
-**Change.** None yet.
+**Change.** (1) Added clause `POL-STR-6.2` (corpus 1.1.0): frame, unibody or axle damage, or an airbag deployment, is referred for assessment; bumpers, panels, doors, glass, paint and trim alone are not structural. (2) EVAL-005 now expects `ESCALATE_TOTAL_LOSS_INJURY` citing `POL-STR-6.2`. (3) Added **EVAL-023**, the same story with "front fender and bumper cover damage... panel damage only", expecting `APPROVE` with a $4,700 payout. (4) The injury and drafting prompts name the clause. (5) Code supplies `POL-STR-6.2` as a retrieved clause when the injury finding is structural, as it does for the other code-applied rules. `cases_v1.json` is 1.3.0 with 23 cases.
 
-**Status.** **Open, needs a decision.** Options: (a) remove "axle" from the prompt, which would make the case pass but fits the prompt to one case; (b) judge EVAL-005's label too optimistic, since a towed car with axle damage arguably belongs with a person, and change the case; (c) leave it as a known failure. The system failed safe either way.
+**Result.** Both cases pass live on Sonnet 5.5, and offline tests assert the pair. Full run 6: 21/22 (see L11 for the one miss).
 
-**Lesson.** A prompt fix can introduce a new failure. Re-run everything after each change, and check whether the test case is the thing that is wrong before tuning the prompt.
+**Lesson.** When a test fails, first ask whether the test is the thing that is wrong. A single case grew into a pair that tests both sides of a boundary, which is a stronger check than the original single case.
 
 ---
 
@@ -167,6 +168,22 @@ The 21 cases are the 22 in `cases_v1.json` minus EVAL-020 (access refusal, Miles
 **Change.** The judge now runs Claude models through the Agents SDK's LiteLLM adapter, with the model set in `.env` (`CLAIMSENSE_MODEL`). Haiku 4.5 and Sonnet 5.5 work.
 
 **Lesson.** Keep the model a setting, not code. A blocked model failed instantly and safely, which is the behaviour we want.
+
+---
+
+## L11. The same case passed and failed on identical input
+
+**Symptom.** EVAL-010 failed in run 6 and had passed in every earlier run.
+
+**Evidence.** Run 6: `FAIL EVAL-010 expected=DENY got=MANUAL_REVIEW ... clause POL-STR-6.2 was not retrieved` (the drafter cited the new clause on a claim with no structural finding). Three re-runs of EVAL-010 alone, nothing changed: PASS, PASS, PASS.
+
+**Cause.** Model non-determinism. The new clause named in the drafting prompt can tempt a citation, and the citation check caught it.
+
+**Change.** None. We did not tune the prompt to a single miss.
+
+**Status.** **Open.** One run per model cannot separate a real regression from a flake. Next step: run the full set three times, report the pass range, and gate CI on that range instead of one number.
+
+**Lesson.** The grounding check turned a wrong citation into a safe fallback, which is its job. Treat a single miss as a hypothesis until a repeat run confirms it.
 
 ---
 

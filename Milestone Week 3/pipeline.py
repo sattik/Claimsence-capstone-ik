@@ -73,6 +73,10 @@ async def adjudicate(claim: ClaimRecord, policy: PolicyRecord, documents: list[C
         log.warning("judge failed for %s: %s: %s", claim.claim_id, type(e).__name__, e)
         return _fallback(claim, policy, True, [f"model step failed ({type(e).__name__})"], flags)
 
+    # A structural-damage finding triggers POL-STR-6.2 by rule; code supplies it, as with the other rules.
+    if f.injury.structural_damage_indicated:
+        search.provide(["POL-STR-6.2"])
+
     # Output guardrails
     d = f.draft
     own_docs = {x.doc_id for x in documents}

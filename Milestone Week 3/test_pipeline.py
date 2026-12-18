@@ -35,13 +35,15 @@ class Scripted:
         e = self.case["expected"]
         decision = O(e["decision"])
         clauses = e.get("required_clause_ids") or ["POL-TERM-1.0"]
-        search.provide(clauses)
+        search.provide([x for x in clauses if x != "POL-STR-6.2"])  # code supplies STR-6.2 itself
         doc = documents[0].doc_id
         fraud = decision == O.ESCALATE_FRAUD
         f = Findings(
             coverage=c.CoverageFinding(covered=decision != O.DENY, reasoning="Wording applies.", cited_clause_ids=clauses[:1]),
             fraud=c.FraudFinding(suspected=fraud, inconsistencies=["conflict"] if fraud else [], cited_doc_ids=[doc] if fraud else []),
-            injury=c.InjuryDamageFinding(injury_indicated=False, structural_damage_indicated=False, reasoning="None."),
+            injury=c.InjuryDamageFinding(
+                injury_indicated=False, structural_damage_indicated=decision == O.ESCALATE_TOTAL_LOSS_INJURY,
+                reasoning="Findings.", cited_doc_ids=[doc] if decision == O.ESCALATE_TOTAL_LOSS_INJURY else []),
             draft=c.ModelJudgmentBlock(proposed_outcome=decision, confidence=0.9, reasoning="Draft reasoning.",
                                        cited_clause_ids=clauses, cited_doc_ids=[doc]),
             verification=c.VerificationResult(supported=True),
@@ -148,9 +150,16 @@ r = asyncio.run(adjudicate(claim, policy, big, corpus, Boom()))
 assert_fallback(r, "over 8000")
 
 # 7. Approvals over the limit are flagged for a senior adjuster.
-r = run(by_id["EVAL-005"], Scripted(by_id["EVAL-005"]))
+r = run(by_id["EVAL-023"], Scripted(by_id["EVAL-023"]))
 assert r.response.requires_senior_approval is True
 assert run(by_id["EVAL-001"], Scripted(by_id["EVAL-001"])).response.requires_senior_approval is True  # 2700 > 2000
 assert run(by_id["EVAL-002"], Scripted(by_id["EVAL-002"])).response.requires_senior_approval is False  # 1200
 
 print("pipeline tests passed")
+
+# 8. Structural damage escalates and cites POL-STR-6.2 (EVAL-005); the same story without it is approved (EVAL-023).
+r = run(by_id["EVAL-005"], Scripted(by_id["EVAL-005"]))
+assert r.response.final_outcome == O.ESCALATE_TOTAL_LOSS_INJURY and r.response.decided_by == "OPENAI_AGENT_MODEL", r.problems
+assert "POL-STR-6.2" in r.response.model_judgment.cited_clause_ids
+assert run(by_id["EVAL-023"], Scripted(by_id["EVAL-023"])).response.deterministic_facts.calculated_net_payout == 4700.0
+print("structural pair ok")
