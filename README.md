@@ -8,6 +8,7 @@ A claims adjudication co-pilot for a motor insurer: it drafts a first decision w
 |---|---|
 | Progress | [TRACKER.md](TRACKER.md) |
 | Architectural decisions | [DECISIONS.md](DECISIONS.md) |
+| Failures, evidence and fixes | [LEARNINGS.md](LEARNINGS.md) |
 | Milestone 1: charter, RACI, success criteria | [Milestone Week 1](Milestone%20Week%201/) |
 | Statement of work | [SoW.pdf](Milestone%20Week%202/SoW.pdf) |
 | Architecture | [architecture.md](Milestone%20Week%202/architecture.md) |
