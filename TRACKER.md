@@ -11,12 +11,12 @@ Last updated: 2026-12-18
 | Milestone 1: Discovery and scoping | 5 | 5 |
 | Milestone 2: SoW, pricing, architecture | 6 | 7 |
 | Submission 1: Checkpoint | 1 | 4 |
-| Milestone 3: Production agents | 4 | 5 |
+| Milestone 3: Production agents | 5 | 5 |
 | Milestone 4: Integration and access control | 0 | 5 |
 | Milestone 5: Evaluation and handover | 0 | 6 |
 | Submission 2: Final | 0 | 6 |
 
-**Next up:** the CI gate (M3.4); repeat runs to measure variation; latency (LEARNINGS.md L2). AWS setup (M2.7) is deferred. Submission 1 is the repo URL
+**Next up:** Milestone 4 (access control and audit); repeat runs to measure variation and latency (LEARNINGS.md L2, L11, L12). AWS setup (M2.7) is deferred. Submission 1 is the repo URL
 
 **Blockers:** OpenRouter workspace allows only some models (Haiku 4.5 and Sonnet 5.5 work); AWS CLI and `terraform` not installed (M2.7)
 
@@ -60,7 +60,7 @@ Last updated: 2026-12-18
 - [x] M3.1 Agents on the OpenAI Agents SDK with strict typed outputs (`agents_sdk.py`; five agents running a Claude model through LiteLLM)
 - [x] M3.2 Container build; stack starts with a single command (`podman compose up` builds the image and runs the offline tests; verified 2026-12-18. The live evaluation is `podman compose --profile eval up eval`)
 - [x] M3.3 Policy retrieval; coverage cites clause IDs actually retrieved (`retrieval.py`, `grounding.py`; invented citations fall back to MANUAL_REVIEW, see LEARNINGS.md L8)
-- [ ] M3.4 CI where a failing evaluation gate blocks the image push (**built, not yet run**: `.github/workflows/ci.yml`; needs the `OPENROUTER_API_KEY` secret before the first run)
+- [x] M3.4 CI where a failing evaluation gate blocks the image push (`.github/workflows/ci.yml`; first run on `main` 2026-12-18: gate 20/22 passed, image pushed to `ghcr.io/sattik/claimsence-capstone-ik`. A missing secret failed the gate and skipped the push, as designed)
 - [x] M3.5 All four outcomes correct; model verdicts distinguishable from fallback (live, Sonnet 5.5 via OpenRouter: 21/22, no wrong approvals in any run. Caveats: one run-to-run miss, LEARNINGS.md L11; latency 9 to 16 s against the 15 s target, L2)
 
 ## Milestone 4: Integration and access control (Week 4)
