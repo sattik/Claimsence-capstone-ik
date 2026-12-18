@@ -31,3 +31,12 @@ pip install -r requirements.txt
 ```
 
 Live agents (needs an API key and network): copy `.env.example` to `.env` and add your `ANTHROPIC_API_KEY`, then `cd "Milestone Week 3" && python3 run_eval.py`.
+
+## Run in a container (Podman)
+
+```bash
+podman build -t claimsense:dev . && podman run --rm claimsense:dev          # offline tests
+podman run --rm --env-file .env claimsense:dev python run_eval.py            # live evaluation (costs money)
+```
+
+With a compose provider installed (`brew install podman-compose`): `podman compose up` runs the offline tests, and `podman compose --profile eval up eval` runs the live evaluation.

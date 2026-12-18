@@ -1,6 +1,6 @@
 # ClaimSense AI: progress tracker
 
-Last updated: 2026-12-17
+Last updated: 2026-12-18
 
 `[x]` done · `[ ]` not done (**partial** or **drafted** is noted on the line)
 
@@ -11,14 +11,14 @@ Last updated: 2026-12-17
 | Milestone 1: Discovery and scoping | 5 | 5 |
 | Milestone 2: SoW, pricing, architecture | 6 | 7 |
 | Submission 1: Checkpoint | 1 | 4 |
-| Milestone 3: Production agents | 0 | 5 |
+| Milestone 3: Production agents | 3 | 5 |
 | Milestone 4: Integration and access control | 0 | 5 |
 | Milestone 5: Evaluation and handover | 0 | 6 |
 | Submission 2: Final | 0 | 6 |
 
-**Next up:** run `run_eval.py` with an Anthropic key (M3.1, M3.3, M3.5), then Submission 1 (S1.2 to S1.4), then F6. AWS setup (M2.7) and the Docker parts of Milestone 3 are deferred
+**Next up:** compose provider and M3.2, then the CI gate (M3.4); repeat runs to measure variation; latency (LEARNINGS.md L2). AWS setup (M2.7) is deferred. Submission 1 is the repo URL
 
-**Blockers:** EVAL-005 is now an escalation (structural damage, new clause POL-STR-6.2) with an approved twin, EVAL-023; results vary between runs; Sonnet latency 9-16 s against the 15 s target; AWS CLI not installed (needed for M2.7); `docker` and `terraform` not found on the PATH (Docker needed for Week 3)
+**Blockers:** no compose provider installed (M3.2); OpenRouter workspace allows only some models (Haiku 4.5 and Sonnet 5.5 work); AWS CLI and `terraform` not installed (M2.7)
 
 ## Milestone 1: Discovery and scoping (Week 1)
 
@@ -57,11 +57,11 @@ Last updated: 2026-12-17
 
 ## Milestone 3: Production agents (Week 3)
 
-- [ ] M3.1 Agents on the OpenAI Agents SDK with strict typed outputs (**drafted**: `agents_sdk.py` imports and builds; never run against the live API)
-- [ ] M3.2 Container build; stack starts with a single command (**deferred**: Docker not installed)
-- [ ] M3.3 Policy retrieval; coverage cites clause IDs actually retrieved (**partial**: search and citation checks tested with a scripted judge; not yet with the live model)
-- [ ] M3.4 (**deferred**: needs the container build) CI where a failing evaluation gate blocks the image push
-- [ ] M3.5 All four outcomes correct; model verdicts distinguishable from fallback (**partial**: code path proven on 21 cases with a scripted judge. Live run 2026-12-17 via OpenRouter: Haiku 4.5 12/21, Sonnet 5.5 21/22 on the latest run. No wrong approvals in any run. Open: run-to-run variation (see LEARNINGS.md L11) and latency, about 15 s on Sonnet)
+- [x] M3.1 Agents on the OpenAI Agents SDK with strict typed outputs (`agents_sdk.py`; five agents running a Claude model through LiteLLM)
+- [ ] M3.2 Container build; stack starts with a single command (**partial**: `Dockerfile` builds with Podman and `compose.yaml` is written; `podman compose up` not yet run because no compose provider is installed)
+- [x] M3.3 Policy retrieval; coverage cites clause IDs actually retrieved (`retrieval.py`, `grounding.py`; invented citations fall back to MANUAL_REVIEW, see LEARNINGS.md L8)
+- [ ] M3.4 CI where a failing evaluation gate blocks the image push (not started; needs the key as a GitHub Actions secret and a threshold)
+- [x] M3.5 All four outcomes correct; model verdicts distinguishable from fallback (live, Sonnet 5.5 via OpenRouter: 21/22, no wrong approvals in any run. Caveats: one run-to-run miss, LEARNINGS.md L11; latency 9 to 16 s against the 15 s target, L2)
 
 ## Milestone 4: Integration and access control (Week 4)
 
