@@ -150,6 +150,8 @@ class SdkJudge:
             "Split the REASONING into its factual statements. For each one, say whether the FACTS (claim and "
             "policy records, and the rules code applied), the FINDINGS (the specialist agents' results, including "
             "'no fraud' or 'no injury') or the CITED TEXT (clause wording and documents) back it. "
+            "The decision precedence (fraud, then total loss or injury, then denial, then approval) is a system rule "
+            "and counts as supported; so does the rule that code applied the clauses in code_applied_clauses. "
             "Judge each statement on its own; a statement is unsupported only if nothing backs it or something "
             "contradicts it. Do not judge whether the conclusion is wise.",
             VerifyOut)
