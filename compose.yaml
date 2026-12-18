@@ -1,0 +1,18 @@
+# One command: `podman compose up` builds the image and runs the offline tests (free, no key).
+# Live evaluation, which calls the model and costs money:  podman compose --profile eval up eval
+services:
+  tests:
+    build: .
+    image: claimsense:dev
+    command: ["python", "test_pipeline.py"]
+
+  eval:
+    build: .
+    image: claimsense:dev
+    profiles: ["eval"]           # never starts by default
+    command: ["python", "run_eval.py"]
+    env_file:
+      - path: .env               # git-ignored; holds your API key and CLAIMSENSE_MODEL
+        required: false
+    environment:
+      CLAIMSENSE_TIMEOUT: "90"
