@@ -60,7 +60,7 @@ Last updated: 2026-12-17
 - [ ] M3.1 Agents on the OpenAI Agents SDK with strict typed outputs (**drafted**: `agents_sdk.py` imports and builds; never run against the live API)
 - [ ] M3.2 Container build; stack starts with a single command (**deferred**: Docker not installed)
 - [ ] M3.3 Policy retrieval; coverage cites clause IDs actually retrieved (**partial**: search and citation checks tested with a scripted judge; not yet with the live model)
-- [ ] M3.4 (**deferred**: needs the container build) CI where a failing evaluation gate blocks the image push
+- [ ] M3.4 CI where a failing evaluation gate blocks the image push (**built, not yet run**: `.github/workflows/ci.yml`; needs the `OPENROUTER_API_KEY` secret before the first run)
 - [ ] M3.5 All four outcomes correct; model verdicts distinguishable from fallback (**partial**: code path proven on 21 cases with a scripted judge. Live run 2026-12-17 via OpenRouter: Haiku 4.5 12/21, Sonnet 5.5 21/22 on the latest run. No wrong approvals in any run. Open: run-to-run variation (see LEARNINGS.md L11) and latency, about 15 s on Sonnet)
 
 ## Milestone 4: Integration and access control (Week 4)

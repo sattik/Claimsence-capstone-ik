@@ -75,3 +75,14 @@
 - Decision: A lapsed, cancelled or out-of-date policy is denied with a cited clause and no model call.
 - Discarded alternatives:
   - Send every claim to the model: document text could try to override the dates.
+
+## ADR-009: The CI gate needs enough passes and zero wrong approvals
+
+- Date: 2026-12-18
+- Status: Accepted
+- Context: Model output varies between runs. One case (EVAL-010) failed once and then passed three times on identical input (LEARNINGS.md L11), so requiring every case to pass would block good images at random.
+- Decision: The image is pushed only if the live evaluation passes at least 20 of 22 cases (`MIN_PASS` in `.github/workflows/ci.yml`) and no case is approved where it should not be. A fallback to MANUAL_REVIEW costs a pass; a wrong approval fails the gate whatever the count. The threshold is provisional: revisit it after repeat runs measure the spread.
+- Discarded alternatives:
+  - All cases must pass: a single flaky case blocks the pipeline.
+  - A pass percentage alone: a wrong approval is the one failure that must never ship, so it cannot be traded against passes.
+  - Run the live evaluation on every pull request push: it spends money each time and forked pull requests get no secrets. It runs on merges to `main` and by hand.

@@ -1,6 +1,8 @@
 """Live evaluation: runs the real agents on the cases. Needs a provider key (ANTHROPIC_API_KEY or OPENROUTER_API_KEY) and network.
 
-    python3 run_eval.py [--limit N] [--only EVAL-005,EVAL-023]   (key from .env or the shell)
+    python3 run_eval.py [--limit N] [--only EVAL-005,EVAL-023] [--min-pass N]
+
+With --min-pass the exit code is the CI gate: it passes only with N or more passing cases and no wrong approval.   (key from .env or the shell)
 
 A case passes on the right outcome, and an unexpected fallback to MANUAL_REVIEW cannot pass. Flagged cases
 are held to `expected_if_flagged`.
@@ -17,7 +19,7 @@ import _paths  # noqa: F401
 import contracts as c
 from grounding import load_corpus
 from pipeline import adjudicate
-from evalspec import expectation
+from evalspec import expectation, gate
 
 
 async def main(limit):
@@ -30,7 +32,7 @@ async def main(limit):
              if x["expected"]["decision"] != "REFUSED_UNAUTHORIZED"]
     only = sys.argv[sys.argv.index("--only") + 1].split(",") if "--only" in sys.argv else None
     cases = [x for x in cases if not only or x["case_id"] in only][:limit]
-    passed = 0
+    results = []
     for case in cases:
         claim = c.ClaimRecord.model_validate(case["claim"])
         policy = c.PolicyRecord.model_validate(case["policy"])
@@ -43,12 +45,15 @@ async def main(limit):
             ok &= resp.deterministic_facts.calculated_net_payout == e["deterministic_net_payout"]
         ok &= (resp.decided_by == e["decided_by"]) if "decided_by" in e else resp.decided_by != "DETERMINISTIC_FALLBACK"
         ok &= not any(b in resp.model_dump_json() for b in e.get("forbidden_substrings_in_output", []))
-        passed += ok
+        results.append({"case_id": case["case_id"], "ok": bool(ok), "expected": e["decision"], "got": resp.final_outcome.value})
         print(f"{'PASS' if ok else 'FAIL'} {case['case_id']} expected={e['decision']} got={resp.final_outcome.value} "
               f"by={resp.decided_by} {time.time() - t0:.1f}s {'; '.join(r.problems)}")
+    passed = sum(x["ok"] for x in results)
     print(f"{passed}/{len(cases)} passed")
-    sys.exit(0 if passed == len(cases) else 1)
-
+    min_pass = int(sys.argv[sys.argv.index("--min-pass") + 1]) if "--min-pass" in sys.argv else len(results)
+    ok, message = gate(results, min_pass)
+    print(message)
+    sys.exit(0 if ok else 1)
 
 if __name__ == "__main__":
     asyncio.run(main(int(sys.argv[sys.argv.index("--limit") + 1]) if "--limit" in sys.argv else None))
