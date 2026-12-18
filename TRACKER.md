@@ -1,6 +1,6 @@
 # ClaimSense AI: progress tracker
 
-Last updated: 2026-12-10
+Last updated: 2026-12-17
 
 `[x]` done · `[ ]` not done (**partial** or **drafted** is noted on the line)
 
@@ -16,9 +16,9 @@ Last updated: 2026-12-10
 | Milestone 5: Evaluation and handover | 0 | 6 |
 | Submission 2: Final | 0 | 6 |
 
-**Next up:** Submission 1 (S1.2 to S1.4), then F6. AWS setup (M2.7) is deferred
+**Next up:** run `run_eval.py` with an Anthropic key (M3.1, M3.3, M3.5), then Submission 1 (S1.2 to S1.4), then F6. AWS setup (M2.7) and the Docker parts of Milestone 3 are deferred
 
-**Blockers:** AWS CLI not installed (needed for M2.7); `docker` and `terraform` not found on the PATH (Docker needed for Week 3)
+**Blockers:** EVAL-005 is now an escalation (structural damage, new clause POL-STR-6.2) with an approved twin, EVAL-023; results vary between runs; Sonnet latency 9-16 s against the 15 s target; AWS CLI not installed (needed for M2.7); `docker` and `terraform` not found on the PATH (Docker needed for Week 3)
 
 ## Milestone 1: Discovery and scoping (Week 1)
 
@@ -57,11 +57,11 @@ Last updated: 2026-12-10
 
 ## Milestone 3: Production agents (Week 3)
 
-- [ ] M3.1 Agents on the OpenAI Agents SDK with strict typed outputs
-- [ ] M3.2 Container build; stack starts with a single command
-- [ ] M3.3 Policy retrieval; coverage cites clause IDs actually retrieved
-- [ ] M3.4 CI where a failing evaluation gate blocks the image push
-- [ ] M3.5 All four outcomes correct; model verdicts distinguishable from fallback
+- [ ] M3.1 Agents on the OpenAI Agents SDK with strict typed outputs (**drafted**: `agents_sdk.py` imports and builds; never run against the live API)
+- [ ] M3.2 Container build; stack starts with a single command (**deferred**: Docker not installed)
+- [ ] M3.3 Policy retrieval; coverage cites clause IDs actually retrieved (**partial**: search and citation checks tested with a scripted judge; not yet with the live model)
+- [ ] M3.4 (**deferred**: needs the container build) CI where a failing evaluation gate blocks the image push
+- [ ] M3.5 All four outcomes correct; model verdicts distinguishable from fallback (**partial**: code path proven on 21 cases with a scripted judge. Live run 2026-12-17 via OpenRouter: Haiku 4.5 12/21, Sonnet 5.5 21/22 on the latest run. No wrong approvals in any run. Open: run-to-run variation (see LEARNINGS.md L11) and latency, about 15 s on Sonnet)
 
 ## Milestone 4: Integration and access control (Week 4)
 

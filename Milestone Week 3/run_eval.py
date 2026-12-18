@@ -1,0 +1,54 @@
+"""Live evaluation: runs the real agents on the cases. Needs a provider key (ANTHROPIC_API_KEY or OPENROUTER_API_KEY) and network.
+
+    python3 run_eval.py [--limit N] [--only EVAL-005,EVAL-023]   (key from .env or the shell)
+
+A case passes on the right outcome, and an unexpected fallback to MANUAL_REVIEW cannot pass. Flagged cases
+are held to `expected_if_flagged`.
+"""
+import asyncio
+import time
+import json
+import os
+import sys
+
+from dotenv import load_dotenv
+
+import _paths  # noqa: F401
+import contracts as c
+from grounding import load_corpus
+from pipeline import adjudicate
+from evalspec import expectation
+
+
+async def main(limit):
+    load_dotenv(_paths.WEEK2.parent / ".env")  # repo-root .env, git-ignored
+    if not (os.environ.get("ANTHROPIC_API_KEY") or os.environ.get("OPENROUTER_API_KEY")):
+        raise SystemExit("set ANTHROPIC_API_KEY or OPENROUTER_API_KEY (see .env.example)")
+    from agents_sdk import SdkJudge
+    corpus, judge = load_corpus(), SdkJudge()
+    cases = [x for x in json.loads((_paths.WEEK2 / "cases_v1.json").read_text())["cases"]
+             if x["expected"]["decision"] != "REFUSED_UNAUTHORIZED"]
+    only = sys.argv[sys.argv.index("--only") + 1].split(",") if "--only" in sys.argv else None
+    cases = [x for x in cases if not only or x["case_id"] in only][:limit]
+    passed = 0
+    for case in cases:
+        claim = c.ClaimRecord.model_validate(case["claim"])
+        policy = c.PolicyRecord.model_validate(case["policy"])
+        docs = [c.ClaimDocument.model_validate(d) for d in case["documents"]]
+        t0 = time.time()
+        r = await adjudicate(claim, policy, docs, corpus, judge)
+        e, resp = expectation(case), r.response
+        ok = resp.final_outcome.value == e["decision"]
+        if e.get("deterministic_net_payout") is not None:
+            ok &= resp.deterministic_facts.calculated_net_payout == e["deterministic_net_payout"]
+        ok &= (resp.decided_by == e["decided_by"]) if "decided_by" in e else resp.decided_by != "DETERMINISTIC_FALLBACK"
+        ok &= not any(b in resp.model_dump_json() for b in e.get("forbidden_substrings_in_output", []))
+        passed += ok
+        print(f"{'PASS' if ok else 'FAIL'} {case['case_id']} expected={e['decision']} got={resp.final_outcome.value} "
+              f"by={resp.decided_by} {time.time() - t0:.1f}s {'; '.join(r.problems)}")
+    print(f"{passed}/{len(cases)} passed")
+    sys.exit(0 if passed == len(cases) else 1)
+
+
+if __name__ == "__main__":
+    asyncio.run(main(int(sys.argv[sys.argv.index("--limit") + 1]) if "--limit" in sys.argv else None))

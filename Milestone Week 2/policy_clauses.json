@@ -1,5 +1,5 @@
 {
-  "corpus_version": "1.0.0",
+  "corpus_version": "1.1.0",
   "note": "Synthetic wording for the capstone.",
   "clauses": [
     {
@@ -61,6 +61,11 @@
       "clause_id": "POL-TL-6.1",
       "title": "Total loss",
       "text": "Where the estimated repair cost exceeds 75% of the vehicle's actual cash value, the claim is referred for total loss assessment."
+    },
+    {
+      "clause_id": "POL-STR-6.2",
+      "title": "Structural damage",
+      "text": "Where the vehicle has frame, unibody or axle damage, or an airbag deployed, the claim is referred for total loss and safety assessment before any payment. Damage to bumpers, panels, doors, glass, paint or trim alone is not structural damage."
     },
     {
       "clause_id": "POL-BI-7.1",
