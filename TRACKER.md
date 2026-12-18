@@ -18,7 +18,7 @@ Last updated: 2026-12-17
 
 **Next up:** run `run_eval.py` with an Anthropic key (M3.1, M3.3, M3.5), then Submission 1 (S1.2 to S1.4), then F6. AWS setup (M2.7) and the Docker parts of Milestone 3 are deferred
 
-**Blockers:** the agents have never run against a live model (needs ANTHROPIC_API_KEY); AWS CLI not installed (needed for M2.7); `docker` and `terraform` not found on the PATH (Docker needed for Week 3)
+**Blockers:** live results so far: Haiku 4.5 12/21; stronger-model run pending; typical latency 7-10 s per claim; AWS CLI not installed (needed for M2.7); `docker` and `terraform` not found on the PATH (Docker needed for Week 3)
 
 ## Milestone 1: Discovery and scoping (Week 1)
 
@@ -61,7 +61,7 @@ Last updated: 2026-12-17
 - [ ] M3.2 Container build; stack starts with a single command (**deferred**: Docker not installed)
 - [ ] M3.3 Policy retrieval; coverage cites clause IDs actually retrieved (**partial**: search and citation checks tested with a scripted judge; not yet with the live model)
 - [ ] M3.4 (**deferred**: needs the container build) CI where a failing evaluation gate blocks the image push
-- [ ] M3.5 All four outcomes correct; model verdicts distinguishable from fallback (**partial**: code path proven on 21 cases with a scripted judge; `run_eval.py` is the live check and has not been run)
+- [ ] M3.5 All four outcomes correct; model verdicts distinguishable from fallback (**partial**: code path proven on 21 cases with a scripted judge. Live run 2026-12-17 with Haiku 4.5 via OpenRouter: 12/21 pass, no wrong approvals, 9 safe fallbacks to MANUAL_REVIEW. Not yet run on a stronger model)
 
 ## Milestone 4: Integration and access control (Week 4)
 

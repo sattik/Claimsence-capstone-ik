@@ -6,6 +6,7 @@ A case passes on the right outcome, and an unexpected fallback to MANUAL_REVIEW 
 are held to `expected_if_flagged`.
 """
 import asyncio
+import time
 import json
 import os
 import sys
@@ -32,6 +33,7 @@ async def main(limit):
         claim = c.ClaimRecord.model_validate(case["claim"])
         policy = c.PolicyRecord.model_validate(case["policy"])
         docs = [c.ClaimDocument.model_validate(d) for d in case["documents"]]
+        t0 = time.time()
         r = await adjudicate(claim, policy, docs, corpus, judge)
         e, resp = expectation(case), r.response
         ok = resp.final_outcome.value == e["decision"]
@@ -41,7 +43,7 @@ async def main(limit):
         ok &= not any(b in resp.model_dump_json() for b in e.get("forbidden_substrings_in_output", []))
         passed += ok
         print(f"{'PASS' if ok else 'FAIL'} {case['case_id']} expected={e['decision']} got={resp.final_outcome.value} "
-              f"by={resp.decided_by} {'; '.join(r.problems)}")
+              f"by={resp.decided_by} {time.time() - t0:.1f}s {'; '.join(r.problems)}")
     print(f"{passed}/{len(cases)} passed")
     sys.exit(0 if passed == len(cases) else 1)
 

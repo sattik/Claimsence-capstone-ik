@@ -1,6 +1,7 @@
 """Orchestrator: gather -> rules -> judge -> output guardrails -> decide. Code owns every step."""
 import asyncio
 import logging
+import os
 from dataclasses import dataclass, field
 from typing import Optional
 
@@ -14,7 +15,7 @@ from judge import Judge
 from retrieval import ClauseSearch
 
 log = logging.getLogger("claimsense.pipeline")
-TIMEOUT_SECONDS = 15.0  # architecture: inside the 15 s target
+TIMEOUT_SECONDS = float(os.environ.get("CLAIMSENSE_TIMEOUT", 15.0))  # architecture: inside the 15 s target
 O = DecisionOutcome
 
 
@@ -37,8 +38,9 @@ def _fallback(claim, policy, in_force, why: list[str], flags) -> Result:
 
 async def adjudicate(claim: ClaimRecord, policy: PolicyRecord, documents: list[ClaimDocument],
                      corpus: dict[str, PolicyClause], judge: Optional[Judge],
-                     timeout: float = TIMEOUT_SECONDS) -> Result:
+                     timeout: float | None = None) -> Result:
     """`judge=None` is the kill switch: the model is off, so nothing past the hard rules is decided."""
+    timeout = TIMEOUT_SECONDS if timeout is None else timeout
     in_force = rules.policy_in_force(claim, policy)
     flags = guardrails.injection_flags(documents)
 

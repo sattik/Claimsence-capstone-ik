@@ -58,9 +58,13 @@ class DraftOut(BaseModel):
     narrative_inconsistencies_found: list[str]
 
 
+class StatementCheck(BaseModel):
+    statement: str
+    supported: bool  # true if the FACTS or CITED TEXT back it
+
+
 class VerifyOut(BaseModel):
-    supported: bool
-    unsupported_statements: list[str]
+    checks: list[StatementCheck]
 
 
 def _schema(t):
@@ -110,8 +114,11 @@ class SdkJudge:
             FraudOut)
         injury = self._agent(
             "injury_damage",
-            "Decide from the documents whether any injury to anyone is indicated, and whether structural or "
-            "frame damage is indicated. Cite the document IDs.",
+            "Decide from the documents whether any injury to anyone is indicated (any person hurt, taken for "
+            "medical care, or a representation letter), and whether structural damage is indicated. Structural "
+            "means frame, unibody, axle-alignment or airbag-deployment damage that could make the vehicle unsafe "
+            "or uneconomic to repair. Bumpers, panels, doors, paint, glass and trim are NOT structural. When in "
+            "doubt about structure, answer false: the repair cost ratio is checked separately by code. Cite document IDs.",
             InjuryOut)
 
         async def run(agent, text):
@@ -140,8 +147,13 @@ class SdkJudge:
         }, indent=1)
         verifier = self._agent(
             "verifier",
-            "Check that the cited clause and document text supports every statement in the reasoning. "
-            "List each unsupported statement. supported is true only if there are none.",
+            "Split the REASONING into its factual statements. For each one, say whether the FACTS (claim and "
+            "policy records, and the rules code applied), the FINDINGS (the specialist agents' results, including "
+            "'no fraud' or 'no injury') or the CITED TEXT (clause wording and documents) back it. "
+            "Judge each statement on its own; a statement is unsupported only if nothing backs it or something "
+            "contradicts it. Do not judge whether the conclusion is wise.",
             VerifyOut)
-        v = (await Runner.run(verifier, f"REASONING\n{d.reasoning}\n\nCITED TEXT\n{cited_text}", max_turns=MAX_TURNS)).final_output
-        return Findings(coverage_f, fraud_f, injury_f, draft_f, VerificationResult(**v.model_dump()))
+        v = (await Runner.run(verifier, f"REASONING\n{d.reasoning}\n\nFACTS\n{facts}\n\nFINDINGS\n{findings}\n\nCITED TEXT\n{cited_text}", max_turns=MAX_TURNS)).final_output
+        return Findings(coverage_f, fraud_f, injury_f, draft_f, VerificationResult(
+            supported=all(k.supported for k in v.checks) and bool(v.checks),  # code derives the verdict
+            unsupported_statements=[k.statement for k in v.checks if not k.supported]))
