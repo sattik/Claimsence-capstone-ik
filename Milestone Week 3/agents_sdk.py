@@ -1,5 +1,5 @@
 """OpenAI Agents SDK implementation of Judge, running a Claude model through the SDK's LiteLLM adapter.
-Needs ANTHROPIC_API_KEY; tests use scripted judges instead.
+Needs the provider's API key in the environment; tests use scripted judges instead.
 
 Each agent has a strict typed output. Document text is passed as fenced, untrusted data.
 The only tool is policy search over clause wording (at most 3 calls). No agent can reach a client system.
@@ -81,7 +81,7 @@ def _docs(documents: list[ClaimDocument]) -> str:
 
 class SdkJudge:
     def __init__(self, model: str = MODEL):
-        self.model = LitellmModel(model=model, api_key=os.environ.get("ANTHROPIC_API_KEY"))
+        self.model = LitellmModel(model=model)  # LiteLLM reads the provider key (ANTHROPIC_API_KEY, OPENROUTER_API_KEY) from the environment
         self.settings = ModelSettings(temperature=0)
 
     def _agent(self, name, instructions, out, tools=None):

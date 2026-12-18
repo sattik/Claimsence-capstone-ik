@@ -1,4 +1,4 @@
-"""Live evaluation: runs the real agents on the cases. Needs ANTHROPIC_API_KEY and network.
+"""Live evaluation: runs the real agents on the cases. Needs a provider key (ANTHROPIC_API_KEY or OPENROUTER_API_KEY) and network.
 
     python3 run_eval.py [--limit N]   (key from .env or the shell)
 
@@ -21,8 +21,8 @@ from evalspec import expectation
 
 async def main(limit):
     load_dotenv(_paths.WEEK2.parent / ".env")  # repo-root .env, git-ignored
-    if not os.environ.get("ANTHROPIC_API_KEY"):
-        raise SystemExit("ANTHROPIC_API_KEY is not set")
+    if not (os.environ.get("ANTHROPIC_API_KEY") or os.environ.get("OPENROUTER_API_KEY")):
+        raise SystemExit("set ANTHROPIC_API_KEY or OPENROUTER_API_KEY (see .env.example)")
     from agents_sdk import SdkJudge
     corpus, judge = load_corpus(), SdkJudge()
     cases = [x for x in json.loads((_paths.WEEK2 / "cases_v1.json").read_text())["cases"]
