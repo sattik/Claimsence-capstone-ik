@@ -39,4 +39,4 @@ podman build -t claimsense:dev . && podman run --rm claimsense:dev          # of
 podman run --rm --env-file .env claimsense:dev python run_eval.py            # live evaluation (costs money)
 ```
 
-With a compose provider installed (`brew install podman-compose`): `podman compose up` runs the offline tests, and `podman compose --profile eval up eval` runs the live evaluation.
+With a compose provider installed (`brew install podman-compose`), `podman compose up` is the one-command start. It runs the offline tests, and `podman compose --profile eval up eval` runs the live evaluation.
