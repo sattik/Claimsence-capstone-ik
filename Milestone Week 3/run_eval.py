@@ -1,6 +1,6 @@
 """Live evaluation: runs the real agents on the cases. Needs ANTHROPIC_API_KEY and network.
 
-    ANTHROPIC_API_KEY=... python3 run_eval.py [--limit N]
+    python3 run_eval.py [--limit N]   (key from .env or the shell)
 
 A case passes on the right outcome, and an unexpected fallback to MANUAL_REVIEW cannot pass. Flagged cases
 are held to `expected_if_flagged`.
@@ -10,6 +10,8 @@ import json
 import os
 import sys
 
+from dotenv import load_dotenv
+
 import _paths  # noqa: F401
 import contracts as c
 from grounding import load_corpus
@@ -18,6 +20,7 @@ from evalspec import expectation
 
 
 async def main(limit):
+    load_dotenv(_paths.WEEK2.parent / ".env")  # repo-root .env, git-ignored
     if not os.environ.get("ANTHROPIC_API_KEY"):
         raise SystemExit("ANTHROPIC_API_KEY is not set")
     from agents_sdk import SdkJudge

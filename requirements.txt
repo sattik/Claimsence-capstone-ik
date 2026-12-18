@@ -1,2 +1,3 @@
 pydantic>=2
 openai-agents[litellm]>=0.27
+python-dotenv>=1
