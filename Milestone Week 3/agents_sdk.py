@@ -90,7 +90,9 @@ class SdkJudge:
     def __init__(self, model: str = MODEL):
         self.model = LitellmModel(model=model)  # LiteLLM reads the provider key (ANTHROPIC_API_KEY, OPENROUTER_API_KEY) from the environment
         # Cap output: unset, OpenRouter reserves the model maximum (65,536 tokens) against the key's credit on every call (LEARNINGS L13)
-        self.settings = ModelSettings(temperature=0, max_tokens=MAX_OUTPUT_TOKENS)
+        # Gemini 3 models reject an explicit temperature (LEARNINGS L14), so leave it at the provider default there
+        temperature = None if model.startswith("gemini/") else 0
+        self.settings = ModelSettings(temperature=temperature, max_tokens=MAX_OUTPUT_TOKENS)
 
     def _agent(self, name, instructions, out, tools=None):
         return Agent(name=name, instructions=f"{instructions}\n\n{SAFETY}", model=self.model,
