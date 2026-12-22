@@ -30,7 +30,7 @@ pip install -r requirements.txt
 (cd "Milestone Week 3" && python3 test_retrieval.py && python3 test_pipeline.py)
 ```
 
-Live agents (needs an API key and network): copy `.env.example` to `.env` and add your `ANTHROPIC_API_KEY`, then `cd "Milestone Week 3" && python3 run_eval.py`.
+Live agents (needs an API key and network): copy `.env.example` to `.env` and add one provider key (`ANTHROPIC_API_KEY`, `OPENROUTER_API_KEY` or `GEMINI_API_KEY`), then `cd "Milestone Week 3" && python3 run_eval.py`.
 
 ## Run in a container (Podman)
 
