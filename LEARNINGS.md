@@ -207,6 +207,22 @@ Runs 1 to 5 used 21 cases; run 6 used 22 after EVAL-023 was added. Both exclude 
 
 ---
 
+## L13. The live gate failed when the OpenRouter key ran low on credit
+
+**Symptom.** The gate on the merge of PR #5 failed: `GATE FAILED: 18/22 passed, need at least 20`, and the image push was skipped.
+
+**Evidence.** EVAL-016, EVAL-017 and EVAL-023 fell back in 0.1 s: `OpenrouterException - This request requires more credits, or fewer max_tokens. You requested up to 65536 tokens, but can only afford 64697.` EVAL-010 missed again (L11). The key's limit cannot be raised.
+
+**Cause.** No output cap was set, so every call asked for the model maximum (65,536 tokens). OpenRouter checks that amount against the remaining key credit before the call runs, so a nearly spent key rejects calls that would have used a few hundred tokens.
+
+**Change.** `MAX_OUTPUT_TOKENS = 4096` in `Milestone Week 3/agents_sdk.py`, passed as `max_tokens` in `ModelSettings`.
+
+**Result.** **Open** until the next gate run on `main` after this merges.
+
+**Lesson.** Always set an output cap on a metered key. The fallbacks held (no wrong approvals), but a gate that fails on credit says nothing about the code.
+
+---
+
 ## Template
 
 ```
