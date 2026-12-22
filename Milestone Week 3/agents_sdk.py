@@ -83,10 +83,14 @@ def _docs(documents: list[ClaimDocument]) -> str:
     return "\n".join(f'<document id="{d.doc_id}" type="{d.doc_type}">\n{d.text}\n</document>' for d in documents)
 
 
+MAX_OUTPUT_TOKENS = 4096
+
+
 class SdkJudge:
     def __init__(self, model: str = MODEL):
         self.model = LitellmModel(model=model)  # LiteLLM reads the provider key (ANTHROPIC_API_KEY, OPENROUTER_API_KEY) from the environment
-        self.settings = ModelSettings(temperature=0)
+        # Cap output: unset, OpenRouter reserves the model maximum (65,536 tokens) against the key's credit on every call (LEARNINGS L13)
+        self.settings = ModelSettings(temperature=0, max_tokens=MAX_OUTPUT_TOKENS)
 
     def _agent(self, name, instructions, out, tools=None):
         return Agent(name=name, instructions=f"{instructions}\n\n{SAFETY}", model=self.model,
