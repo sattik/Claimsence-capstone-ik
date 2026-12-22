@@ -223,6 +223,22 @@ Runs 1 to 5 used 21 cases; run 6 used 22 after EVAL-023 was added. Both exclude 
 
 ---
 
+## L14. The first Gemini gate run failed on every model call
+
+**Symptom.** Gate on `main` after PR #7: `5/22 passed`. Only the cases decided by code or the input screen passed.
+
+**Evidence.** `UnsupportedParamsError: litellm.UnsupportedParamsError: gemini does not support parameters: ['temperature'], for model=gemini-3.6-flash`, 0.0 s per case, then the MANUAL_REVIEW fallback. The model name and key were accepted.
+
+**Cause.** `ModelSettings(temperature=0)` is sent to every provider. This Gemini model rejects an explicit temperature.
+
+**Change.** `agents_sdk.py` sends no temperature when the model starts with `gemini/`.
+
+**Result.** **Open** until a Gemini gate run passes.
+
+**Lesson.** A new provider needs one live case run before the full gate, and a local judge setting is not portable.
+
+---
+
 ## Template
 
 ```
