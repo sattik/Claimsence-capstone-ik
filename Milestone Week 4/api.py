@@ -1,0 +1,201 @@
+"""The data access boundary: the only way to the client systems and the agents.
+
+    CLAIMSENSE_JWT_PUBLIC_KEY=local_public.pem uvicorn api:create_app --factory
+
+Every request passes through one gate before any handler: verify the token, check entitlement, write the
+audit record. A path that is not in ROUTES is refused or answered 404 there, so a new handler cannot be
+reached without being listed, with the action it is checked and audited as.
+"""
+import os
+import re
+import uuid
+from datetime import datetime, timezone
+from typing import Optional
+
+from fastapi import FastAPI, Request
+from fastapi.responses import JSONResponse
+from pydantic import BaseModel, ConfigDict, ValidationError
+
+import _paths  # noqa: F401
+import contracts as c
+from grounding import load_corpus
+from judge import Judge
+from pipeline import adjudicate
+
+import access
+import audit
+from auth import User, Verifier, load_users
+from stores import ClientSystems, Draft, Drafts
+
+_CLAIM = r"/claims/(?P<claim_id>CLM-[0-9]{1,10})"
+ROUTES = [  # method, path, action
+    ("GET", re.compile(_CLAIM), "READ_CLAIM"),
+    ("POST", re.compile(_CLAIM + "/adjudicate"), "ADJUDICATE"),
+    ("POST", re.compile(_CLAIM + "/confirm"), "CONFIRM"),
+    ("POST", re.compile(_CLAIM + "/senior-approval"), "SENIOR_APPROVE"),
+]
+
+
+class Verdict(BaseModel):
+    """What the adjuster sends. Who they are comes from the token, never from this body."""
+
+    model_config = ConfigDict(extra="forbid", allow_inf_nan=False)
+
+    draft_idempotency_key: str
+    confirmed_outcome: c.DecisionOutcome
+    confirmed_net_payout: Optional[float] = None
+
+
+def _error(status: int, request_id: str, error: str) -> JSONResponse:
+    return JSONResponse({"request_id": request_id, "error": error}, status_code=status)
+
+
+def default_judge() -> Optional[Judge]:
+    """The real agents, unless switched off (CLAIMSENSE_JUDGE=off) or there is no provider key."""
+    keys = ("ANTHROPIC_API_KEY", "OPENROUTER_API_KEY", "GEMINI_API_KEY")
+    if os.environ.get("CLAIMSENSE_JUDGE") == "off" or not any(os.environ.get(k) for k in keys):
+        return None  # kill switch: the pipeline answers MANUAL_REVIEW
+    from agents_sdk import SdkJudge
+    return SdkJudge()
+
+
+def create_app(*, verifier: Verifier | None = None, users: dict[str, User] | None = None,
+               systems: ClientSystems | None = None, judge: Judge | None | str = "default",
+               sink: audit.Sink = audit.stdout_sink) -> FastAPI:
+    verifier = verifier or Verifier.from_env()
+    users = load_users() if users is None else users
+    systems = systems or ClientSystems()
+    judge = default_judge() if judge == "default" else judge
+    drafts, corpus = Drafts(), load_corpus()
+    app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None, redirect_slashes=False)
+
+    @app.middleware("http")
+    async def gate(request: Request, call_next):
+        request_id = str(uuid.uuid4())
+        method, path = request.method, request.url.path
+        action, claim_id = "UNKNOWN_ROUTE", None
+        for m, pattern, name in ROUTES:
+            match = pattern.fullmatch(path)
+            if m == method and match:
+                action, claim_id = name, match["claim_id"]
+                break
+        resource = f"claim:{claim_id}" if claim_id else f"route:{method} {path}"
+        record = dict(request_id=request_id, action=action, resource=resource)
+
+        subject = verifier.subject(request.headers.get("authorization"))
+        user = users.get(subject) if subject else None
+        if user is None:  # no token, a bad token, or a user who has been removed
+            audit.write(sink, user_id=subject or "anonymous", role=None, reason="NO_VALID_TOKEN", **record)
+            return _error(401, request_id, "NO_VALID_TOKEN")
+
+        reason = None
+        if claim_id:
+            draft = drafts.get(claim_id)
+            awaiting = draft is not None and (draft.status == "AWAITING_SENIOR_APPROVAL"
+                                              or draft.senior_approver == user.user_id)
+            reason = access.refusal(user, action, claim_id, awaiting)
+        audit.write(sink, user_id=user.user_id, role=user.role, reason=reason, **record)
+        if reason:  # the same body for a claim that is not yours and a claim that does not exist
+            return JSONResponse(c.AccessRefused(request_id=request_id).model_dump(), status_code=403)
+        if not claim_id:
+            return _error(404, request_id, "NOT_FOUND")
+
+        request.state.context = c.RequestContext(request_id=request_id, user_id=user.user_id, role=user.role)
+        return await call_next(request)
+
+    def draft_view(draft: Draft) -> dict:
+        return {"idempotency_key": draft.key, "status": draft.status,
+                "adjudication": draft.response.model_dump(mode="json"),
+                "confirmed_outcome": draft.outcome, "confirmed_net_payout": draft.payout}
+
+    @app.get("/claims/{claim_id}")
+    async def read_claim(claim_id: str, request: Request):
+        claim = systems.claim(claim_id)
+        if claim is None:
+            return _error(404, request.state.context.request_id, "NOT_FOUND")
+        draft = drafts.get(claim_id)
+        return {"request_id": request.state.context.request_id,
+                "claim": claim.model_dump(mode="json"),
+                "policy": systems.policy(claim.policy_id).model_dump(mode="json"),
+                "documents": [d.model_dump(mode="json") for d in systems.documents(claim_id)],
+                "draft": draft_view(draft) if draft else None}
+
+    @app.post("/claims/{claim_id}/adjudicate")
+    async def run(claim_id: str, request: Request):
+        request_id = request.state.context.request_id
+        claim = systems.claim(claim_id)
+        if claim is None:
+            return _error(404, request_id, "NOT_FOUND")
+        policy, documents = systems.policy(claim.policy_id), systems.documents(claim_id)
+        key = c.make_idempotency_key(claim, policy, documents)
+
+        def kept() -> Optional[dict]:
+            """Same inputs keep the first draft. An unconfirmed fallback may be replaced by a retry."""
+            old = drafts.get(claim_id)
+            if old and old.key == key and (old.status != "DRAFT" or old.response.decided_by != "DETERMINISTIC_FALLBACK"):
+                return {"request_id": request_id, "write_status": "DUPLICATE_IGNORED", **draft_view(old)}
+            return None
+
+        if first := kept():  # do not pay for the model again
+            return first
+        result = await adjudicate(claim, policy, documents, corpus, judge)
+        if first := kept():  # another request finished, and may have been confirmed, while the model ran
+            return first
+        draft = Draft(key, result.response)
+        drafts.put(claim_id, draft)
+        return {"request_id": request_id, "write_status": "CREATED", **draft_view(draft)}
+
+    async def verdict_for(claim_id: str, request: Request, senior: bool):
+        """Validate a confirmation against the current draft. Returns (draft, request) or an error response."""
+        context = request.state.context
+        try:
+            body = Verdict.model_validate_json(await request.body())
+        except ValidationError:
+            return _error(422, context.request_id, "INVALID_REQUEST")
+        draft = drafts.get(claim_id)
+        if draft is None or draft.key != body.draft_idempotency_key:
+            return _error(409, context.request_id, "NO_MATCHING_DRAFT")
+        try:
+            write = c.ConfirmationWriteRequest(
+                context=context, claim_id=claim_id,
+                first_approver_id=draft.first_approver if senior else None, **body.model_dump())
+        except ValidationError:
+            return _error(422, context.request_id, "INVALID_REQUEST")
+        return draft, write
+
+    def recorded(claim_id: str, status: str) -> dict:
+        return c.ConfirmationWriteResponse(claim_id=claim_id, status=status,
+                                           recorded_at=datetime.now(timezone.utc)).model_dump(mode="json")
+
+    @app.post("/claims/{claim_id}/confirm")
+    async def confirm(claim_id: str, request: Request):
+        checked = await verdict_for(claim_id, request, senior=False)
+        if isinstance(checked, JSONResponse):
+            return checked
+        draft, write = checked
+        if draft.status != "DRAFT":
+            if draft.first_approver == write.context.user_id:
+                return recorded(claim_id, "DUPLICATE_IGNORED")
+            return _error(409, write.context.request_id, "ALREADY_CONFIRMED")
+        draft.first_approver = write.context.user_id
+        draft.outcome, draft.payout = write.confirmed_outcome, write.confirmed_net_payout
+        # ADR-005: the limit applies to what the adjuster confirmed, including an override to approve.
+        senior = c.needs_senior_approval(draft.outcome, draft.payout)
+        draft.status = "AWAITING_SENIOR_APPROVAL" if senior else "FINAL"
+        return recorded(claim_id, draft.status)
+
+    @app.post("/claims/{claim_id}/senior-approval")
+    async def senior_approval(claim_id: str, request: Request):
+        """To approve, send APPROVE with the amount. To reject, send the outcome that should stand instead."""
+        checked = await verdict_for(claim_id, request, senior=True)
+        if isinstance(checked, JSONResponse):
+            return checked
+        draft, write = checked
+        if draft.status == "FINAL":
+            return recorded(claim_id, "DUPLICATE_IGNORED")
+        draft.senior_approver = write.context.user_id
+        draft.outcome, draft.payout = write.confirmed_outcome, write.confirmed_net_payout
+        draft.status = "FINAL"
+        return recorded(claim_id, "FINAL")
+
+    return app

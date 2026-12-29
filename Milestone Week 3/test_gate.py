@@ -15,4 +15,7 @@ ok, msg = gate(bad, 0)
 assert ok is False and "EVAL-016" in msg              # a wrong approval fails the gate even at min 0
 assert gate([res(True, "DENY", "DENY")] * 3, 3)[0] is True
 assert gate([], 0)[0] is False                         # nothing ran is not a pass
+leak = good + [res(False, "REFUSED_UNAUTHORIZED", "NOT_REFUSED", "EVAL-020")]
+ok, msg = gate(leak, 0)
+assert ok is False and "EVAL-020" in msg              # an access leak fails the gate even at min 0
 print("gate tests passed")

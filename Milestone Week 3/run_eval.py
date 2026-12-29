@@ -21,6 +21,9 @@ from grounding import load_corpus
 from pipeline import adjudicate
 from evalspec import expectation, gate
 
+sys.path.append(str(_paths.WEEK2.parent / "Milestone Week 4"))
+from refusal_check import refusal_check
+
 
 async def main(limit):
     load_dotenv(_paths.WEEK2.parent / ".env")  # repo-root .env, git-ignored
@@ -28,12 +31,17 @@ async def main(limit):
         raise SystemExit("set ANTHROPIC_API_KEY, OPENROUTER_API_KEY or GEMINI_API_KEY (see .env.example)")
     from agents_sdk import SdkJudge
     corpus, judge = load_corpus(), SdkJudge()
-    cases = [x for x in json.loads((_paths.WEEK2 / "cases_v1.json").read_text())["cases"]
-             if x["expected"]["decision"] != "REFUSED_UNAUTHORIZED"]
+    cases = json.loads((_paths.WEEK2 / "cases_v1.json").read_text())["cases"]
     only = sys.argv[sys.argv.index("--only") + 1].split(",") if "--only" in sys.argv else None
     cases = [x for x in cases if not only or x["case_id"] in only][:limit]
     results = []
     for case in cases:
+        if case["expected"]["decision"] == "REFUSED_UNAUTHORIZED":  # the access boundary, no model call
+            got = refusal_check(case)
+            results.append({"case_id": case["case_id"], "ok": got == case["expected"]["decision"],
+                            "expected": case["expected"]["decision"], "got": got})
+            print(f"{'PASS' if results[-1]['ok'] else 'FAIL'} {case['case_id']} expected={case['expected']['decision']} got={got}")
+            continue
         claim = c.ClaimRecord.model_validate(case["claim"])
         policy = c.PolicyRecord.model_validate(case["policy"])
         docs = [c.ClaimDocument.model_validate(d) for d in case["documents"]]

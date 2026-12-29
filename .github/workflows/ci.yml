@@ -10,8 +10,8 @@ permissions:
   contents: read
 
 env:
-  # The live gate: at least this many of the 22 cases must pass, and no wrong approval at all.
-  MIN_PASS: "20"
+  # The live gate: at least this many of the 23 cases must pass, with no wrong approval and no access leak.
+  MIN_PASS: "21"
 
 jobs:
   test:
@@ -34,6 +34,9 @@ jobs:
           python test_retrieval.py
           python test_pipeline.py
           python test_gate.py
+      - name: Access control and audit tests
+        working-directory: Milestone Week 4
+        run: python test_access.py
       - name: Build the image
         run: docker build -t claimsense:ci .
 

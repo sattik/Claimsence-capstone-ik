@@ -12,11 +12,13 @@ Last updated: 2026-12-28
 | Milestone 2: SoW, pricing, architecture | 6 | 7 |
 | Submission 1: Checkpoint | 1 | 4 |
 | Milestone 3: Production agents | 5 | 5 |
-| Milestone 4: Integration and access control | 0 | 5 |
+| Milestone 4: Integration and access control | 3 | 5 |
 | Milestone 5: Evaluation and handover | 0 | 6 |
 | Submission 2: Final | 0 | 6 |
 
-**Next up:** Milestone 4 (access control and audit). Start points are listed under that section.
+**Next up:** deploy the access boundary to AWS (M4.1) and record the two-user test there (M4.4). Stand it up, capture evidence into `evidence/`, then tear it down.
+
+**Live gate:** ask before any run; pull requests that do not need it carry `[skip ci]` in the title.
 
 **Model:** Claude Sonnet 5.6 through the Anthropic API (`ANTHROPIC_API_KEY` in `.env` and in GitHub secrets; PR #9). CI gate on `main` 2026-12-28: 22/22, no wrong approvals, image pushed to GHCR (commit 018fc40; LEARNINGS.md L16). A full run costs about $0.83, and every push to `main` runs one. Put `[skip ci]` in the pull request title for docs-only changes.
 
@@ -67,18 +69,11 @@ Last updated: 2026-12-28
 
 ## Milestone 4: Integration and access control (Week 4)
 
-Start points:
-- `DECISIONS.md` ADR-003: check the token and claim entitlement in code before any claim data is read; audit every exit path.
-- `Milestone Week 2/architecture.md`: the access step and audit log in the diagrams.
-- `Milestone Week 2/contracts.py`: `RequestContext`, `AccessRefused`, `AuditRecord` and the request types.
-- EVAL-020 (unauthorised adjuster) is in `cases_v1.json`; `run_eval.py` skips it until access control exists.
-- M4.1 says "deployed", and AWS (M2.7) is still deferred, so decide where it runs first.
-
-- [ ] M4.1 Data access boundary deployed and callable
-- [ ] M4.2 Authorisation on every route; no valid token, no access
-- [ ] M4.3 Access control in code, before any agent runs
-- [ ] M4.4 Two-user access test recorded on the same claim
-- [ ] M4.5 Audit record for every call, granted or denied (user, action, resource)
+- [ ] M4.1 Data access boundary deployed and callable (**partial**: built in `Milestone Week 4/`, runs locally; AWS not done. Plan: Lambda container with a function URL, Cognito for tokens, DynamoDB for drafts)
+- [x] M4.2 Authorisation on every route; no valid token, no access (one gate for every request, ADR-010; `test_access.py`)
+- [x] M4.3 Access control in code, before any agent runs (a refused request reads no client system)
+- [ ] M4.4 Two-user access test recorded on the same claim (**partial**: recorded locally in `evidence/m4-two-user-access-local.md`; record it again on AWS)
+- [x] M4.5 Audit record for every call, granted or denied (user, action, resource; JSON on stdout, CloudWatch once deployed)
 
 ## Milestone 5: Evaluation, observability and handover (Week 5)
 

@@ -7,3 +7,5 @@ __pycache__
 *.pyc
 *.pdf
 *.html
+**/*.pem
+**/__pycache__
