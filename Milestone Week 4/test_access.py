@@ -17,7 +17,7 @@ from two_user_test import record
 
 PRIVATE, PUBLIC = keypair()
 VERIFIER = Verifier(PUBLIC, "claimsense-local", "claimsense-api")
-cases = json.loads((_paths.WEEK2 / "cases_v1.json").read_text())["cases"]
+cases = json.loads((_paths.WEEK2 / "cases_v2.json").read_text())["cases"]
 users = load_users()
 
 

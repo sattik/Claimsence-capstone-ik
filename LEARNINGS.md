@@ -271,6 +271,86 @@ Runs 1 to 5 used 21 cases; run 6 used 22 after EVAL-023 was added. Both exclude 
 
 ---
 
+## L17. A slow adjudication could overwrite a confirmed draft
+
+**Symptom.** Two gaps in the new confirm step: a run still waiting on the model could replace a draft that had been written and confirmed meanwhile, and an infinite payout amount would be accepted.
+
+**Evidence.** Found by re-reading `api.py` before the first commit, not seen in use. The tests passing at the time covered neither.
+
+**Cause.** `adjudicate` checked for an existing draft only before the model call, which takes many seconds. The payout field did not reject `Infinity`.
+
+**Change.** `api.py` checks again after the model returns, and the request model rejects non-finite numbers. Later, for Lambda with several instances, every draft write names the version it was read at (`stores.py`).
+
+**Result.** `test_access.py` covers the overlap, `Infinity`, `NaN`, a negative amount and a stale write.
+
+**Lesson.** Anything read before a model call may be out of date after it.
+
+---
+
+## L18. A test of two overlapping requests hung the test run
+
+**Symptom.** The offline tests did not finish.
+
+**Evidence.** The command passed its 300 s limit and was stopped by hand.
+
+**Cause.** The fake judge waited for a second request while blocking the server's only event loop, so the second request could never be answered.
+
+**Change.** The second request runs through `asyncio.to_thread`, which leaves the loop free (`test_access.py`).
+
+**Result.** The tests finished and passed, run with a 90 s limit.
+
+**Lesson.** Never block inside an async fake. Give a test run a time limit.
+
+---
+
+## L19. The AWS lab account refused every service in us-east-2
+
+**Symptom.** CloudShell would not start, and Lambda, ECR, DynamoDB, Cognito and CloudWatch calls were denied.
+
+**Evidence.** `AccessDeniedException ... because no identity-based policy allows the lambda:ListFunctions action`, with the region set to `us-east-2`.
+
+**Cause.** The console had opened in `us-east-2`, but the account's group policies allow actions only in `us-east-1`.
+
+**Change.** Read the group policies, then fixed the region to `us-east-1` in `deploy/common.sh` and the CLI profile.
+
+**Result.** The same read-only checks succeeded, and the deployment worked there.
+
+**Lesson.** In a restricted account, read the policies before choosing a region. "Access denied" can mean the wrong region.
+
+---
+
+## L20. The first AWS evidence was missing two audit records
+
+**Symptom.** The live two-user test reported success but saved audit records for only some of its calls.
+
+**Evidence.** `6 calls, 4 audit records found in CloudWatch`.
+
+**Cause.** The script matched records by the request ID in each reply, and the confirm and second-approval replies carry none. It did not require a record for every call.
+
+**Change.** `deploy/two_user_test_aws.py` collects every record from the test window and fails unless there is one per call, on the matching claim.
+
+**Result.** `8 calls, 8 audit records found in CloudWatch` (two more calls were added at the same time).
+
+**Lesson.** An evidence script must fail when evidence is missing, not print a smaller count.
+
+---
+
+## L21. The first redaction of a screenshot left account digits showing
+
+**Symptom.** Part of the AWS account number was still readable after blacking it out.
+
+**Evidence.** Viewing the edited image showed digits beside the black boxes in the Lambda screenshot.
+
+**Cause.** The box positions were estimated by eye.
+
+**Change.** Moved the boxes and checked enlarged crops of each one before the image was committed.
+
+**Result.** No digits of the number are visible in `evidence/screenshots/1-lambda-function.png`.
+
+**Lesson.** Look at every redacted image at full size before it goes into a public repo.
+
+---
+
 ## Template
 
 ```

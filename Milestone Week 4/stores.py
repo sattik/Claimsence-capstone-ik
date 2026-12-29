@@ -14,7 +14,7 @@ import contracts as c
 
 
 class ClientSystems:
-    def __init__(self, path=_paths.WEEK2 / "cases_v1.json"):
+    def __init__(self, path=_paths.WEEK2 / "cases_v2.json"):
         cases = json.loads(path.read_text())["cases"]
         self._claims = {x["claim"]["claim_id"]: c.ClaimRecord.model_validate(x["claim"]) for x in cases}
         self._policies = {x["policy"]["policy_id"]: c.PolicyRecord.model_validate(x["policy"]) for x in cases}

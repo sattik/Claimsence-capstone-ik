@@ -1,6 +1,6 @@
 # ClaimSense AI: progress tracker
 
-Last updated: 2026-12-28
+Last updated: 2026-12-29
 
 `[x]` done · `[ ]` not done (**partial** or **drafted** is noted on the line)
 
@@ -77,7 +77,7 @@ Last updated: 2026-12-28
 
 ## Milestone 5: Evaluation, observability and handover (Week 5)
 
-- [ ] M5.1 150 evaluation cases with adversarial families; gate passes with model required
+- [ ] M5.1 150 evaluation cases with adversarial families; gate passes with model required (**drafted**: 150 cases and the new gate, ADR-012; no live run yet)
 - [ ] M5.2 Dashboard (error rate, call volume, p95 latency) and one alarm
 - [ ] M5.3 Incident drill and one-page report with time to recovery
 - [ ] M5.4 Runbook: add user, roll back, escalate a claim manually, update policy corpus

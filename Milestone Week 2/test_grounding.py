@@ -8,7 +8,7 @@ import contracts as c
 from grounding import check_citations, load_corpus
 
 corpus = load_corpus()
-cases = json.loads((Path(__file__).parent / "cases_v1.json").read_text())["cases"]
+cases = json.loads((Path(__file__).parent / "cases_v2.json").read_text())["cases"]
 for case in cases:
     missing = set(case["expected"].get("required_clause_ids") or []) - set(corpus)
     assert not missing, (case["case_id"], missing)
