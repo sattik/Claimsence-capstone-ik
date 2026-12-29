@@ -30,8 +30,13 @@ def token(user):
                                    )["AuthenticationResult"]["AccessToken"]
 
 
-tokens = {u: token(u) for u in ("ADJ-101", "ADJ-102", "SNR-201")}
+tokens = {u: token(u) for u in ("ADJ-101", "ADJ-102", "ADJ-999", "SNR-201")}
+header, payload, signature = tokens["ADJ-101"].split(".")
+tokens["forged"] = f"{header}.{payload}.{signature[::-1]}"
+# Start the write path from nothing: remove the test's own draft from an earlier run.
+session.client("dynamodb").delete_item(TableName="claimsense-drafts", Key={"claim_id": {"S": "CLM-018"}})
 calls = []
+since = int(time.time() * 1000) - 2000
 
 
 def call(title, user, method, path, expected, body=None):
@@ -53,40 +58,39 @@ def call(title, user, method, path, expected, body=None):
 call("Assigned adjuster reads the claim", "ADJ-101", "GET", "/claims/CLM-001", 200)
 call("Another adjuster, same claim", "ADJ-102", "GET", "/claims/CLM-001", 403)
 call("No token", None, "GET", "/claims/CLM-001", 401)
+call("Token with a broken signature", "forged", "GET", "/claims/CLM-001", 401)
+call("EVAL-020: a claim that is not theirs", "ADJ-999", "GET", "/claims/CLM-020", 403)
 # The write path. CLM-018 is a lapsed policy, so code decides it and no model is needed.
 draft = call("Draft a decision", "ADJ-101", "POST", "/claims/CLM-018/adjudicate", 200)
 verdict = {"draft_idempotency_key": draft["idempotency_key"], "confirmed_outcome": "APPROVE",
            "confirmed_net_payout": 2500.0}
-if draft["status"] != "FINAL":
-    call("Adjuster overrides to approve over the limit", "ADJ-101", "POST", "/claims/CLM-018/confirm", 200, verdict)
-    call("Senior adjuster gives the second approval", "SNR-201", "POST", "/claims/CLM-018/senior-approval", 200, verdict)
+assert draft["write_status"] == "CREATED"
+call("Adjuster overrides to approve over the limit", "ADJ-101", "POST", "/claims/CLM-018/confirm", 200, verdict)
+call("Senior adjuster gives the second approval", "SNR-201", "POST", "/claims/CLM-018/senior-approval", 200, verdict)
 
-wanted = {c[6]["request_id"] for c in calls if "request_id" in c[6]}
-found = {}
+records = []
 for _ in range(20):  # CloudWatch takes a few seconds to show new lines
-    page = logs.filter_log_events(logGroupName="/aws/lambda/claimsense", filterPattern='"event_id"',
-                                  startTime=int((time.time() - 900) * 1000))
-    for event in page["events"]:
-        record = json.loads(event["message"])
-        if record["request_id"] in wanted:
-            found[record["request_id"]] = record
-    if wanted <= set(found):
+    events = logs.filter_log_events(logGroupName="/aws/lambda/claimsense", filterPattern='"event_id"',
+                                    startTime=since)["events"]
+    records = sorted((json.loads(e["message"]) for e in events), key=lambda r: r["timestamp"])
+    if len(records) >= len(calls):
         break
     time.sleep(3)
-assert wanted <= set(found), f"audit records missing for {len(wanted - set(found))} requests"
+assert len(records) == len(calls), f"{len(records)} audit records for {len(calls)} calls"
+for (_t, _u, method, path, *_rest), record in zip(calls, records):
+    assert record["resource"] == "claim:" + path.split("/")[2], (path, record)
 
 out = ["# Two-user access test on AWS", "",
        f"Recorded {datetime.now(timezone.utc):%Y-%m-%d %H:%M} UTC against the deployed Lambda function URL "
        "(us-east-1), with Cognito tokens. The model was switched off. Tokens are redacted and audit records "
        "are copied from CloudWatch Logs."]
-for title, user, method, path, body, status, answer in calls:
+for (title, user, method, path, body, status, answer), record in zip(calls, records):
     out += ["", f"## {title}: {status}", "", "```http", f"{method} {base}{path}",
             f"Authorization: Bearer <token for {user}, redacted>" if user else "(no Authorization header)"]
     out += ([json.dumps(body)] if body else []) + ["```", "", "Response:", "", "```json", json.dumps(answer, indent=2), "```"]
-    if answer.get("request_id") in found:
-        out += ["", "Audit record:", "", "```json", json.dumps(found[answer["request_id"]], indent=2), "```"]
+    out += ["", "Audit record:", "", "```json", json.dumps(record, indent=2), "```"]
 text = "\n".join(out) + "\n"
 if "--out" in sys.argv:
     with open(sys.argv[sys.argv.index("--out") + 1], "w") as f:
         f.write(text)
-print(f"{len(calls)} calls, {len(found)} audit records found in CloudWatch")
+print(f"{len(calls)} calls, {len(records)} audit records found in CloudWatch")

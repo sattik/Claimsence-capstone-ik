@@ -54,6 +54,16 @@ curl -H "Authorization: Bearer $(python3 make_token.py token ADJ-101)" localhost
 | `POST /claims/{id}/confirm` | The adjuster accepts or overrides |
 | `POST /claims/{id}/senior-approval` | Second approval for a payout over $2,000 |
 
+## Deploy to AWS
+
+With an AWS CLI profile named `claimsense`, and Podman running:
+
+```bash
+./deploy/deploy.sh                                                              # model off, no API key uploaded
+python3 deploy/two_user_test_aws.py --out evidence/m4-two-user-access-aws.md    # needs requirements.txt installed
+./deploy/teardown.sh                                                            # removes everything deploy.sh made
+```
+
 ## Run in a container (Podman)
 
 ```bash
