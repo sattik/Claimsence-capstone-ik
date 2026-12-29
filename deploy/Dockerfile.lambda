@@ -1,0 +1,9 @@
+# The same application image, run on Lambda behind AWS Lambda Web Adapter.
+ARG BASE=claimsense:dev
+FROM public.ecr.aws/awsguru/aws-lambda-adapter:0.9.1 AS adapter
+FROM ${BASE}
+COPY --from=adapter /lambda-adapter /opt/extensions/lambda-adapter
+# TCP readiness: an HTTP check would be an unauthenticated request.
+ENV AWS_LWA_PORT=8000 AWS_LWA_READINESS_CHECK_PROTOCOL=tcp
+WORKDIR "/app/Milestone Week 4"
+CMD ["uvicorn", "api:create_app", "--factory", "--host", "0.0.0.0", "--port", "8000", "--no-access-log"]

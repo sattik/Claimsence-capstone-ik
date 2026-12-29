@@ -1,16 +1,18 @@
 """Run: python3 test_access.py   (no network, no key, no model)"""
 import asyncio
 import json
+import time
 
+import jwt
 from fastapi.testclient import TestClient
 
 import _paths
 import contracts as c
 from api import ROUTES, create_app
-from auth import Verifier, load_users
+from auth import CognitoVerifier, Verifier, load_users
 from make_token import keypair, token
 from refusal_check import refusal_check
-from stores import ClientSystems
+from stores import ClientSystems, Conflict, Drafts, DynamoDrafts
 from two_user_test import record
 
 PRIVATE, PUBLIC = keypair()
@@ -190,6 +192,59 @@ for case in denied:
 granted = next(x for x in cases if x["case_id"] == "EVAL-001")
 assert refusal_check(granted) == "NOT_REFUSED"
 
-# 11. The recorded two-user test.
+# 11. The DynamoDB store: drafts survive a new process, and a stale write is refused.
+class FakeDynamo:
+    class exceptions:
+        class ConditionalCheckFailedException(Exception):
+            pass
+
+    def __init__(self):
+        self.items = {}
+
+    def get_item(self, TableName, Key, ConsistentRead):
+        item = self.items.get(Key["claim_id"]["S"])
+        return {"Item": item} if item else {}
+
+    def put_item(self, TableName, Item, ConditionExpression, ExpressionAttributeValues=None):
+        old = self.items.get(Item["claim_id"]["S"])
+        ok = old is None if ConditionExpression.startswith("attribute_not_exists") else (
+            old is not None and old["version"] == ExpressionAttributeValues[":v"])
+        if not ok:
+            raise self.exceptions.ConditionalCheckFailedException()
+        self.items[Item["claim_id"]["S"]] = Item
+
+
+table = FakeDynamo()
+for store in (Drafts(), DynamoDrafts("t", table)):
+    first, _ = build(drafts=store)
+    key = first.post("/claims/CLM-018/adjudicate", headers=auth("ADJ-101")).json()["idempotency_key"]
+    stale = store.get("CLM-018")
+    body = {"draft_idempotency_key": key, "confirmed_outcome": "APPROVE", "confirmed_net_payout": 2500}
+    assert first.post("/claims/CLM-018/confirm", headers=auth("ADJ-101"), json=body).status_code == 200
+    try:
+        store.put("CLM-018", stale)
+        raise AssertionError("a stale write was accepted")
+    except Conflict:
+        pass
+restarted, _ = build(drafts=DynamoDrafts("t", table))
+r = restarted.post("/claims/CLM-018/senior-approval", headers=auth("SNR-201"), json=body)
+assert r.json()["status"] == "FINAL", r.text
+
+# 12. Cognito tokens: access tokens for our app client only.
+now = int(time.time())
+cognito = CognitoVerifier("https://issuer", "app", lambda token: PUBLIC)
+
+
+def cognito_token(**change):
+    claims = {"iss": "https://issuer", "exp": now + 60, "token_use": "access", "client_id": "app",
+              "username": "ADJ-101", **change}
+    return "Bearer " + jwt.encode(claims, PRIVATE, algorithm="RS256")
+
+
+assert cognito.subject(cognito_token()) == "ADJ-101"
+for change in ({"token_use": "id"}, {"client_id": "other"}, {"iss": "https://other"}, {"exp": now - 5}):
+    assert cognito.subject(cognito_token(**change)) is None, change
+
+# 13. The recorded two-user test.
 assert "ADJ-102: 403" in record()
 print("access tests passed")
