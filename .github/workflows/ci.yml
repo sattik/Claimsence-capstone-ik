@@ -49,16 +49,16 @@ jobs:
         run: docker build -t claimsense:ci .
       - name: Run the evaluation inside the image
         env:
-          # CI judges with Gemini. Local runs use Claude from .env, so the model variable here is CI-only.
-          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-          CLAIMSENSE_MODEL: ${{ vars.CI_CLAIMSENSE_MODEL || 'gemini/gemini-3.6-flash' }}
+          # CI judges with Claude through the Anthropic API. CI_CLAIMSENSE_MODEL can override the model.
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          CLAIMSENSE_MODEL: ${{ vars.CI_CLAIMSENSE_MODEL || 'anthropic/claude-sonnet-5-6' }}
         run: |
-          if [ -z "$GEMINI_API_KEY" ]; then
-            echo "::error::Add the GEMINI_API_KEY secret (Settings > Secrets and variables > Actions)."
+          if [ -z "$ANTHROPIC_API_KEY" ]; then
+            echo "::error::Add the ANTHROPIC_API_KEY secret (Settings > Secrets and variables > Actions)."
             exit 1
           fi
           docker run --rm \
-            -e GEMINI_API_KEY -e CLAIMSENSE_MODEL -e CLAIMSENSE_TIMEOUT=90 \
+            -e ANTHROPIC_API_KEY -e CLAIMSENSE_MODEL -e CLAIMSENSE_TIMEOUT=90 \
             claimsense:ci python run_eval.py --min-pass "$MIN_PASS"
 
   publish:

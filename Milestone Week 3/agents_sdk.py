@@ -19,7 +19,7 @@ from judge import Findings
 from retrieval import ClauseSearch
 
 set_tracing_disabled(True)  # architecture: traces go to CloudWatch, not OpenAI
-MODEL = os.environ.get("CLAIMSENSE_MODEL", "anthropic/claude-sonnet-5-5")  # any LiteLLM model name; needs its API key
+MODEL = os.environ.get("CLAIMSENSE_MODEL", "anthropic/claude-sonnet-5-6")  # any LiteLLM model name; needs its API key
 MAX_TURNS = 6
 
 SAFETY = (
@@ -90,8 +90,9 @@ class SdkJudge:
     def __init__(self, model: str = MODEL):
         self.model = LitellmModel(model=model)  # LiteLLM reads the provider key (ANTHROPIC_API_KEY, OPENROUTER_API_KEY) from the environment
         # Cap output: unset, OpenRouter reserves the model maximum (65,536 tokens) against the key's credit on every call (LEARNINGS L13)
-        # Gemini 3 models reject an explicit temperature (LEARNINGS L14), so leave it at the provider default there
-        temperature = None if model.startswith("gemini/") else 0
+        # Gemini 3 (LEARNINGS L14) and Claude 5 models reject temperature=0, so leave it at the provider default there
+        no_temperature = model.startswith("gemini/") or any(f"claude-{t}-5" in model for t in ("sonnet", "haiku", "opus"))
+        temperature = None if no_temperature else 0
         self.settings = ModelSettings(temperature=temperature, max_tokens=MAX_OUTPUT_TOKENS)
 
     def _agent(self, name, instructions, out, tools=None):
@@ -142,7 +143,10 @@ class SdkJudge:
             "denial, then approval. FACTS.code_applied_clauses lists rules code has already applied "
             "(POL-TL-6.1 total loss, POL-BI-7.1 injury claimed, POL-DED-2.2 repair within deductible); they "
             "decide the outcome. If the injury finding shows structural damage, the outcome is "
-            "ESCALATE_TOTAL_LOSS_INJURY and the clause to cite is POL-STR-6.2. Do not compute money. Cite clause and document IDs from the findings.",
+            "ESCALATE_TOTAL_LOSS_INJURY and the clause to cite is POL-STR-6.2. Do not compute money. Cite clause and document IDs from the findings. "
+            "cited_clause_ids holds only the clauses that support the outcome. Cite POL-STR-6.2 only if the injury "
+            "finding shows structural damage. In reasoning, never discuss which clauses you cite or leave out. "
+            "Always cite at least one clause; if no rule clause applies, use one from the coverage finding.",
             DraftOut)
         findings = json.dumps({"coverage": cov.model_dump(), "fraud": fr.model_dump(), "injury": inj.model_dump()}, indent=1)
         d = (await Runner.run(draft, f"FACTS\n{facts}\n\nFINDINGS\n{findings}", max_turns=MAX_TURNS)).final_output
