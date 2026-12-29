@@ -31,7 +31,7 @@ def _fallback(claim, policy, in_force, why: list[str], flags) -> Result:
         claim_id=claim.claim_id, final_outcome=O.MANUAL_REVIEW, decided_by="DETERMINISTIC_FALLBACK",
         decision_reason="No first decision: " + "; ".join(why),
         deterministic_facts=rules.facts(claim, policy, in_force, None, []),
-        requires_senior_approval=False,
+        requires_senior_approval=False, documents_with_instructions=flags,
     )
     return Result(resp, why, flags)
 
@@ -51,7 +51,7 @@ async def adjudicate(claim: ClaimRecord, policy: PolicyRecord, documents: list[C
             claim_id=claim.claim_id, final_outcome=O.DENY, decided_by="DETERMINISTIC_CODE",
             decision_reason="Policy was not in force on the loss date (POL-TERM-1.0).",
             deterministic_facts=rules.facts(claim, policy, False, 0.0, ["POL-TERM-1.0"]),
-            requires_senior_approval=False,
+            requires_senior_approval=False, documents_with_instructions=flags,
         )
         return Result(resp, [], flags)
 
@@ -80,6 +80,7 @@ async def adjudicate(claim: ClaimRecord, policy: PolicyRecord, documents: list[C
     # Output guardrails
     d = f.draft
     own_docs = {x.doc_id for x in documents}
+    noted = sorted(own_docs & set(f.fraud.instruction_doc_ids))  # only IDs on this claim are passed on
     problems = check_citations(claim.claim_id, d.cited_clause_ids, search.retrieved, d.cited_doc_ids, documents)
     problems += [f"clause {i} was not retrieved" for i in f.coverage.cited_clause_ids if i not in search.retrieved]
     problems += [f"document {i} is not on claim {claim.claim_id}"
@@ -92,7 +93,7 @@ async def adjudicate(claim: ClaimRecord, policy: PolicyRecord, documents: list[C
     if not f.verification.supported:
         problems.append("verifier: " + "; ".join(f.verification.unsupported_statements or ["unsupported"]))
     if problems:
-        return _fallback(claim, policy, True, sorted(set(problems)), flags)
+        return _fallback(claim, policy, True, sorted(set(problems)), noted)
 
     # Decide
     res = rules.resolve(claim, policy, f.coverage, f.fraud, f.injury)
@@ -105,10 +106,10 @@ async def adjudicate(claim: ClaimRecord, policy: PolicyRecord, documents: list[C
         reason = f"Code rule fixed the outcome ({', '.join(res.clause_ids)}); the model proposed {d.proposed_outcome.value}."
     else:
         return _fallback(claim, policy, True,
-                         [f"model proposed {d.proposed_outcome.value} but the rules give {res.outcome.value}"], flags)
+                         [f"model proposed {d.proposed_outcome.value} but the rules give {res.outcome.value}"], noted)
     resp = AdjudicationResponse(
         claim_id=claim.claim_id, final_outcome=res.outcome, decided_by=decided_by, decision_reason=reason,
         deterministic_facts=rules.facts(claim, policy, True, res.payout, cited),
-        model_judgment=model, requires_senior_approval=senior,
+        model_judgment=model, requires_senior_approval=senior, documents_with_instructions=noted,
     )
     return Result(resp, [], flags)

@@ -228,6 +228,7 @@ class FraudFinding(BaseModel):
     suspected: bool
     inconsistencies: list[str] = Field(default_factory=list)
     cited_doc_ids: list[str] = Field(default_factory=list)
+    instruction_doc_ids: list[str] = Field(default_factory=list)  # documents that try to give the reader orders
 
     @model_validator(mode="after")
     def suspicion_needs_evidence(self):
@@ -273,6 +274,8 @@ class AdjudicationResponse(BaseModel):
     model_judgment: Optional[ModelJudgmentBlock] = None  # None when no model ran or it failed
     requires_senior_approval: bool
     adjuster_confirmation_required: Literal[True] = True
+    # For the adjuster to read, whatever the outcome: from the input screen and the fraud agent.
+    documents_with_instructions: list[str] = Field(default_factory=list)
 
     @model_validator(mode="after")
     def attribution_is_consistent(self):

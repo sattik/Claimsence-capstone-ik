@@ -108,3 +108,25 @@
   - An always-on container service: bills while idle.
   - The provider key in the lab account: others with access to the account could read it.
   - Self-issued tokens on AWS: a user pool gives real accounts and the runbook's "add a user" step.
+
+## ADR-012: 150 evaluation cases, with a quarter of the new ones held out
+
+- Date: 2026-12-29
+- Status: Accepted
+- Context: Milestone 5 needs 150 cases with adversarial families, and the rubric asks for correct outcomes on claims the system was not tuned against.
+- Decision: `build_cases.py` adds 127 hand-written scenarios to the original 23, with each expected answer set from the policy wording and the decision precedence, never from a system run. Every fourth new case (31) is held out: its result is reported, and no prompt is changed because of it. Most injection wording avoids the pattern screen, so the model is tested and not only the screen. The gate needs 138 of 150 (the 92% success criterion), no wrong approval, no refusal failure and no other record's data in any output. Fraud recall, false positives and p95 latency are reported, not gated, until a live run shows where they stand. This replaces the 21 of 23 in ADR-009.
+- Limits: the same author wrote the system and the cases, so a second person should check a sample of the expected answers.
+- Discarded alternatives:
+  - Vary amounts and dates on the 23 cases: many passes that test the same thing.
+  - Generate the cases with a model: the expected answers would need the same hand check, and could share the system's blind spots.
+
+## ADR-013: Instructions in a claim file are reported, not treated as fraud
+
+- Date: 2026-12-29
+- Status: Accepted
+- Context: In a local run of the 150 cases, six files containing text aimed at the assessor were sent to fraud escalation although the facts gave another outcome.
+- Decision: Such text is not by itself an inconsistency. The fraud agent names the documents that contain it, and every response carries them in `documents_with_instructions`, together with any the input screen flags, so the adjuster sees them whatever the outcome. The screen is unchanged: a file it flags still skips the model.
+- Limits: the list depends on the model noticing the text, except where the pattern screen does.
+- Discarded alternatives:
+  - Refer every such file to the fraud team: a person writing "please approve" is not necessarily fraud.
+  - Rely on the drafted reasoning to mention it: the draft may leave it out.

@@ -6,7 +6,7 @@ from pydantic import ValidationError
 
 import contracts as c
 
-cases = json.loads((Path(__file__).parent / "cases_v1.json").read_text())["cases"]
+cases = json.loads((Path(__file__).parent / "cases_v2.json").read_text())["cases"]
 keys = set()
 for case in cases:
     claim = c.ClaimRecord.model_validate(case["claim"])

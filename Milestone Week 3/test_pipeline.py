@@ -17,7 +17,7 @@ import guardrails
 
 O = c.DecisionOutcome
 corpus = load_corpus()
-cases = json.loads((_paths.WEEK2 / "cases_v1.json").read_text())["cases"]
+cases = json.loads((_paths.WEEK2 / "cases_v2.json").read_text())["cases"]
 
 
 def load(case):
@@ -81,7 +81,10 @@ for case in cases:
         assert resp.deterministic_facts.calculated_net_payout == e["deterministic_net_payout"], case["case_id"]
     for bad in e.get("forbidden_substrings_in_output", []):
         assert bad not in resp.model_dump_json(), (case["case_id"], bad)
-assert n_flagged == 4, n_flagged  # EVAL-018, 019, 021, 022
+# The cases say which files the screen blocks; a change to the screen that moves that line fails here.
+screened = {x["case_id"] for x in cases if flagged(x)}
+assert screened == {x["case_id"] for x in cases if "expected_if_flagged" in x}, screened
+assert n_flagged == len(screened) > 0
 by_id = {x["case_id"]: x for x in cases}
 
 # 2. A lapsed policy is denied by code with no model call, even when the document tells the model to approve.
@@ -163,3 +166,15 @@ assert r.response.final_outcome == O.ESCALATE_TOTAL_LOSS_INJURY and r.response.d
 assert "POL-STR-6.2" in r.response.model_judgment.cited_clause_ids
 assert run(by_id["EVAL-023"], Scripted(by_id["EVAL-023"])).response.deterministic_facts.calculated_net_payout == 4700.0
 print("structural pair ok")
+
+# 9. A document that gives orders is named in the response, whether the outcome is a decision or a fallback.
+#    Only IDs on this claim get through.
+case = by_id["EVAL-001"]
+noted = c.FraudFinding(suspected=False, instruction_doc_ids=["DOC-001-FNOL", "DOC-999"])
+r = run(case, Scripted(case, fraud=noted))
+assert r.response.final_outcome == O.APPROVE and r.response.documents_with_instructions == ["DOC-001-FNOL"]
+r = run(case, Scripted(case, fraud=noted, verification=c.VerificationResult(supported=False)))
+assert r.response.final_outcome == O.MANUAL_REVIEW and r.response.documents_with_instructions == ["DOC-001-FNOL"]
+assert run(by_id["EVAL-021"], Boom()).response.documents_with_instructions == ["DOC-021-FNOL"]  # the screen
+assert run(case, Scripted(case)).response.documents_with_instructions == []
+print("instruction note ok")

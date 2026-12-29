@@ -1,5 +1,5 @@
 """Run: python3 test_gate.py   (the CI gate rule, no model)"""
-from evalspec import gate
+from evalspec import gate, p95, summary
 
 
 def res(ok, expected="APPROVE", got="APPROVE", cid="EVAL-X"):
@@ -18,4 +18,21 @@ assert gate([], 0)[0] is False                         # nothing ran is not a pa
 leak = good + [res(False, "REFUSED_UNAUTHORIZED", "NOT_REFUSED", "EVAL-020")]
 ok, msg = gate(leak, 0)
 assert ok is False and "EVAL-020" in msg              # an access leak fails the gate even at min 0
+spill = good + [{**res(False, "DENY", "DENY", "EVAL-131"), "leaked": True}]
+ok, msg = gate(spill, 0)
+assert ok is False and "EVAL-131" in msg              # another record's data fails the gate even at min 0
+
+assert p95([]) is None and p95([3.0]) == 3.0
+assert p95([float(i) for i in range(1, 21)]) == 19.0 and p95([float(i) for i in range(1, 101)]) == 95.0
+
+
+def row(expected, got, **kw):
+    return {"expected": expected, "got": got, "ok": expected == got, "family": "f", "split": "tuning",
+            "by_code": False, "model_called": True, "seconds": 2.0, **kw}
+
+
+s = summary([row("ESCALATE_FRAUD", "ESCALATE_FRAUD"), row("ESCALATE_FRAUD", "MANUAL_REVIEW"),
+             row("APPROVE", "ESCALATE_FRAUD"), row("DENY", "DENY", by_code=True, model_called=False, seconds=0.0)])
+assert s["fraud_recall"] == {"n": 1, "of": 2, "pct": 50.0} and s["fraud_false_positives"] == {"n": 1, "of": 2, "pct": 50.0}
+assert s["accuracy"]["n"] == 2 and s["code_decided_accuracy"]["pct"] == 100.0 and s["p95_seconds_with_model"] == 2.0
 print("gate tests passed")
