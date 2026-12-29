@@ -97,3 +97,14 @@
   - A check inside each handler: one forgotten line leaves a route open, and the rubric fails a single unguarded route.
   - Role and assignments inside the token: a removed assignment would keep working until expiry, and it ties the user table to the identity provider.
   - 404 for a claim that does not exist: the difference tells a caller which claim IDs are real.
+
+## ADR-011: A short-lived Lambda deployment with the model off
+
+- Date: 2026-12-28
+- Status: Accepted
+- Context: The course requires AWS. The lab account allows only `us-east-1`, appears to be used by a cohort group with broad permissions, and the service does not need to run all the time.
+- Decision: Run the container on Lambda behind Lambda Web Adapter with a public function URL, with Cognito for tokens, DynamoDB for drafts and CloudWatch for audit records. Deploy by script, capture evidence, tear down. No provider API key is uploaded, so adjudication there returns manual review unless code decides it.
+- Discarded alternatives:
+  - An always-on container service: bills while idle.
+  - The provider key in the lab account: others with access to the account could read it.
+  - Self-issued tokens on AWS: a user pool gives real accounts and the runbook's "add a user" step.

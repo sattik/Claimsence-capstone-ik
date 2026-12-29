@@ -25,7 +25,7 @@ from pipeline import adjudicate
 import access
 import audit
 from auth import User, Verifier, load_users
-from stores import ClientSystems, Draft, Drafts
+from stores import ClientSystems, Conflict, Draft, Drafts, default_drafts
 
 _CLAIM = r"/claims/(?P<claim_id>CLM-[0-9]{1,10})"
 ROUTES = [  # method, path, action
@@ -61,12 +61,13 @@ def default_judge() -> Optional[Judge]:
 
 def create_app(*, verifier: Verifier | None = None, users: dict[str, User] | None = None,
                systems: ClientSystems | None = None, judge: Judge | None | str = "default",
-               sink: audit.Sink = audit.stdout_sink) -> FastAPI:
+               drafts: Drafts | None = None, sink: audit.Sink = audit.stdout_sink) -> FastAPI:
     verifier = verifier or Verifier.from_env()
     users = load_users() if users is None else users
     systems = systems or ClientSystems()
     judge = default_judge() if judge == "default" else judge
-    drafts, corpus = Drafts(), load_corpus()
+    drafts = default_drafts() if drafts is None else drafts
+    corpus = load_corpus()
     app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None, redirect_slashes=False)
 
     @app.middleware("http")
@@ -90,7 +91,8 @@ def create_app(*, verifier: Verifier | None = None, users: dict[str, User] | Non
 
         reason = None
         if claim_id:
-            draft = drafts.get(claim_id)
+            # Only a senior adjuster's access depends on the workflow state.
+            draft = drafts.get(claim_id) if user.role == "senior_adjuster" else None
             awaiting = draft is not None and (draft.status == "AWAITING_SENIOR_APPROVAL"
                                               or draft.senior_approver == user.user_id)
             reason = access.refusal(user, action, claim_id, awaiting)
@@ -102,6 +104,10 @@ def create_app(*, verifier: Verifier | None = None, users: dict[str, User] | Non
 
         request.state.context = c.RequestContext(request_id=request_id, user_id=user.user_id, role=user.role)
         return await call_next(request)
+
+    @app.exception_handler(Conflict)
+    async def conflict(request: Request, exc: Conflict):
+        return _error(409, request.state.context.request_id, "CHANGED_TRY_AGAIN")
 
     def draft_view(draft: Draft) -> dict:
         return {"idempotency_key": draft.key, "status": draft.status,
@@ -141,7 +147,8 @@ def create_app(*, verifier: Verifier | None = None, users: dict[str, User] | Non
         result = await adjudicate(claim, policy, documents, corpus, judge)
         if first := kept():  # another request finished, and may have been confirmed, while the model ran
             return first
-        draft = Draft(key, result.response)
+        old = drafts.get(claim_id)
+        draft = Draft(key, result.response, version=old.version if old else 0)
         drafts.put(claim_id, draft)
         return {"request_id": request_id, "write_status": "CREATED", **draft_view(draft)}
 
@@ -182,6 +189,7 @@ def create_app(*, verifier: Verifier | None = None, users: dict[str, User] | Non
         # ADR-005: the limit applies to what the adjuster confirmed, including an override to approve.
         senior = c.needs_senior_approval(draft.outcome, draft.payout)
         draft.status = "AWAITING_SENIOR_APPROVAL" if senior else "FINAL"
+        drafts.put(claim_id, draft)
         return recorded(claim_id, draft.status)
 
     @app.post("/claims/{claim_id}/senior-approval")
@@ -196,6 +204,7 @@ def create_app(*, verifier: Verifier | None = None, users: dict[str, User] | Non
         draft.senior_approver = write.context.user_id
         draft.outcome, draft.payout = write.confirmed_outcome, write.confirmed_net_payout
         draft.status = "FINAL"
+        drafts.put(claim_id, draft)
         return recorded(claim_id, "FINAL")
 
     return app

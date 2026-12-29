@@ -26,6 +26,11 @@ def load_users(path: Path = USERS_FILE) -> dict[str, User]:
             for uid, u in json.loads(path.read_text()).items()}
 
 
+def bearer(authorization: Optional[str]) -> Optional[str]:
+    scheme, _, token = (authorization or "").partition(" ")
+    return token if scheme.lower() == "bearer" and token else None
+
+
 @dataclass(frozen=True)
 class Verifier:
     public_key: str
@@ -33,7 +38,10 @@ class Verifier:
     audience: str
 
     @classmethod
-    def from_env(cls) -> "Verifier":
+    def from_env(cls):
+        """Cognito when a user pool is configured, otherwise a local public key."""
+        if os.environ.get("CLAIMSENSE_COGNITO_POOL"):
+            return CognitoVerifier.from_env()
         path = os.environ.get("CLAIMSENSE_JWT_PUBLIC_KEY")
         if not path:
             raise RuntimeError("set CLAIMSENSE_JWT_PUBLIC_KEY to a PEM public key file (see make_token.py)")
@@ -42,8 +50,8 @@ class Verifier:
 
     def subject(self, authorization: Optional[str]) -> Optional[str]:
         """The user ID from a valid `Bearer` token, or None. Never says why a token failed."""
-        scheme, _, token = (authorization or "").partition(" ")
-        if scheme.lower() != "bearer" or not token:
+        token = bearer(authorization)
+        if not token:
             return None
         try:
             claims = jwt.decode(token, self.public_key, algorithms=["RS256"], issuer=self.issuer,
@@ -51,3 +59,31 @@ class Verifier:
         except jwt.PyJWTError:
             return None
         return claims["sub"] or None
+
+
+class CognitoVerifier:
+    """Cognito access tokens. They carry `client_id` and `username` instead of `aud` and a readable `sub`."""
+
+    def __init__(self, issuer: str, client_id: str, key_for):
+        self.issuer, self.client_id, self.key_for = issuer, client_id, key_for
+
+    @classmethod
+    def from_env(cls) -> "CognitoVerifier":
+        pool = os.environ["CLAIMSENSE_COGNITO_POOL"]
+        issuer = f"https://cognito-idp.{pool.split('_')[0]}.amazonaws.com/{pool}"
+        keys = jwt.PyJWKClient(f"{issuer}/.well-known/jwks.json")
+        return cls(issuer, os.environ["CLAIMSENSE_COGNITO_CLIENT"],
+                   lambda token: keys.get_signing_key_from_jwt(token).key)
+
+    def subject(self, authorization: Optional[str]) -> Optional[str]:
+        token = bearer(authorization)
+        if not token:
+            return None
+        try:
+            claims = jwt.decode(token, self.key_for(token), algorithms=["RS256"], issuer=self.issuer,
+                                options={"require": ["exp", "iss"]})
+        except jwt.PyJWTError:  # includes an unknown signing key and a failure to fetch the keys
+            return None
+        if claims.get("token_use") != "access" or claims.get("client_id") != self.client_id:
+            return None
+        return claims.get("username") or None

@@ -1,10 +1,12 @@
 """The synthetic client systems (claims, policy, documents) and the co-pilot's drafts.
 
 Loaded from the evaluation cases; only claim, policy and documents are taken, never the expected answers.
-Drafts live in memory, so they last as long as the process. The AWS deployment needs a durable store.
+Drafts live in memory locally and in DynamoDB when CLAIMSENSE_DRAFTS_TABLE is set. Every write names the
+version it was read at, so two requests cannot silently overwrite each other.
 """
 import json
-from dataclasses import dataclass
+import os
+from dataclasses import asdict, dataclass
 from typing import Optional
 
 import _paths
@@ -37,14 +39,66 @@ class Draft:
     senior_approver: Optional[str] = None
     outcome: Optional[c.DecisionOutcome] = None
     payout: Optional[float] = None
+    version: int = 0  # 0 means not stored yet
+
+    def dumps(self) -> str:
+        return json.dumps({**asdict(self), "response": self.response.model_dump(mode="json")})
+
+    @classmethod
+    def loads(cls, text: str) -> "Draft":
+        data = json.loads(text)
+        data["response"] = c.AdjudicationResponse.model_validate(data["response"])
+        data["outcome"] = c.DecisionOutcome(data["outcome"]) if data["outcome"] else None
+        return cls(**data)
+
+
+class Conflict(Exception):
+    """The draft changed after it was read."""
 
 
 class Drafts:
     def __init__(self):
-        self._by_claim: dict[str, Draft] = {}
+        self._by_claim: dict[str, str] = {}
 
     def get(self, claim_id: str) -> Optional[Draft]:
-        return self._by_claim.get(claim_id)
+        text = self._by_claim.get(claim_id)
+        return Draft.loads(text) if text else None
 
     def put(self, claim_id: str, draft: Draft) -> None:
-        self._by_claim[claim_id] = draft
+        """Store `draft` if nothing was written since it was read (or, for a new one, at `version`)."""
+        current = self.get(claim_id)
+        if (current.version if current else 0) != draft.version:
+            raise Conflict(claim_id)
+        draft.version += 1
+        self._by_claim[claim_id] = draft.dumps()
+
+
+class DynamoDrafts(Drafts):
+    def __init__(self, table: str, client=None):
+        if client is None:
+            import boto3
+            client = boto3.client("dynamodb")
+        self.table, self.client = table, client
+
+    def get(self, claim_id: str) -> Optional[Draft]:
+        item = self.client.get_item(TableName=self.table, Key={"claim_id": {"S": claim_id}},
+                                    ConsistentRead=True).get("Item")
+        return Draft.loads(item["draft"]["S"]) if item else None
+
+    def put(self, claim_id: str, draft: Draft) -> None:
+        if draft.version:
+            condition = {"ConditionExpression": "version = :v",
+                         "ExpressionAttributeValues": {":v": {"N": str(draft.version)}}}
+        else:
+            condition = {"ConditionExpression": "attribute_not_exists(claim_id)"}
+        draft.version += 1
+        item = {"claim_id": {"S": claim_id}, "version": {"N": str(draft.version)}, "draft": {"S": draft.dumps()}}
+        try:
+            self.client.put_item(TableName=self.table, Item=item, **condition)
+        except self.client.exceptions.ConditionalCheckFailedException:
+            raise Conflict(claim_id) from None
+
+
+def default_drafts() -> Drafts:
+    table = os.environ.get("CLAIMSENSE_DRAFTS_TABLE")
+    return DynamoDrafts(table) if table else Drafts()
