@@ -18,9 +18,9 @@ Last updated: 2026-12-28
 
 **Next up:** Milestone 4 (access control and audit). Start points are listed under that section.
 
-**Model:** Claude Sonnet 5.6 through the Anthropic API (`ANTHROPIC_API_KEY` in `.env` and in GitHub secrets; PR #9). Local full run: 22/22, no wrong approvals (LEARNINGS.md L16). A full run costs about $0.83, and every push to `main` runs one. Put `[skip ci]` in the pull request title for docs-only changes.
+**Model:** Claude Sonnet 5.6 through the Anthropic API (`ANTHROPIC_API_KEY` in `.env` and in GitHub secrets; PR #9). CI gate on `main` 2026-12-28: 22/22, no wrong approvals, image pushed to GHCR (commit 018fc40; LEARNINGS.md L16). A full run costs about $0.83, and every push to `main` runs one. Put `[skip ci]` in the pull request title for docs-only changes.
 
-**Open:** latency against the 15 s target (L2; 11 to 20 s per claim on Sonnet 5.6); variation between runs (one full run since the prompt change); AWS setup (M2.7) is deferred.
+**Open:** latency against the 15 s target (L2; 10 to 20 s per claim on Sonnet 5.6, 17.8 s slowest in CI); variation between runs (two full runs since the prompt change, both 22/22); AWS setup (M2.7) is deferred.
 
 ## Milestone 1: Discovery and scoping (Week 1)
 
