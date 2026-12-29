@@ -1,6 +1,6 @@
 # ClaimSense AI: progress tracker
 
-Last updated: 2026-12-18
+Last updated: 2026-12-28
 
 `[x]` done · `[ ]` not done (**partial** or **drafted** is noted on the line)
 
@@ -16,9 +16,11 @@ Last updated: 2026-12-18
 | Milestone 5: Evaluation and handover | 0 | 6 |
 | Submission 2: Final | 0 | 6 |
 
-**Next up:** Milestone 4 (access control and audit); repeat runs to measure variation and latency (LEARNINGS.md L2, L11, L12). AWS setup (M2.7) is deferred. Submission 1 is the repo URL
+**Next up:** Milestone 4 (access control and audit). Start points are listed under that section.
 
-**Blockers:** OpenRouter workspace allows only some models (Haiku 4.5 and Sonnet 5.5 work); AWS CLI and `terraform` not installed (M2.7)
+**Model:** Claude Sonnet 5.6 through the Anthropic API (`ANTHROPIC_API_KEY` in `.env` and in GitHub secrets; PR #9). Local full run: 22/22, no wrong approvals (LEARNINGS.md L16). A full run costs about $0.83, and every push to `main` runs one. Put `[skip ci]` in the pull request title for docs-only changes.
+
+**Open:** latency against the 15 s target (L2; 11 to 20 s per claim on Sonnet 5.6); variation between runs (one full run since the prompt change); AWS setup (M2.7) is deferred.
 
 ## Milestone 1: Discovery and scoping (Week 1)
 
@@ -57,13 +59,20 @@ Last updated: 2026-12-18
 
 ## Milestone 3: Production agents (Week 3)
 
-- [x] M3.1 Agents on the OpenAI Agents SDK with strict typed outputs (`agents_sdk.py`; five agents running a Claude model through LiteLLM)
+- [x] M3.1 Agents on the OpenAI Agents SDK with strict typed outputs (`agents_sdk.py`; five agents running Claude Sonnet 5.6 through LiteLLM)
 - [x] M3.2 Container build; stack starts with a single command (`podman compose up` builds the image and runs the offline tests; verified 2026-12-18. The live evaluation is `podman compose --profile eval up eval`)
 - [x] M3.3 Policy retrieval; coverage cites clause IDs actually retrieved (`retrieval.py`, `grounding.py`; invented citations fall back to MANUAL_REVIEW, see LEARNINGS.md L8)
 - [x] M3.4 CI where a failing evaluation gate blocks the image push (`.github/workflows/ci.yml`; first run on `main` 2026-12-18: gate 20/22 passed, image pushed to `ghcr.io/sattik/claimsence-capstone-ik`. A missing secret failed the gate and skipped the push, as designed)
 - [x] M3.5 All four outcomes correct; model verdicts distinguishable from fallback (live, Sonnet 5.5 via OpenRouter: 21/22, no wrong approvals in any run. Caveats: one run-to-run miss, LEARNINGS.md L11; latency 9 to 16 s against the 15 s target, L2)
 
 ## Milestone 4: Integration and access control (Week 4)
+
+Start points:
+- `DECISIONS.md` ADR-003: check the token and claim entitlement in code before any claim data is read; audit every exit path.
+- `Milestone Week 2/architecture.md`: the access step and audit log in the diagrams.
+- `Milestone Week 2/contracts.py`: `RequestContext`, `AccessRefused`, `AuditRecord` and the request types.
+- EVAL-020 (unauthorised adjuster) is in `cases_v1.json`; `run_eval.py` skips it until access control exists.
+- M4.1 says "deployed", and AWS (M2.7) is still deferred, so decide where it runs first.
 
 - [ ] M4.1 Data access boundary deployed and callable
 - [ ] M4.2 Authorisation on every route; no valid token, no access
