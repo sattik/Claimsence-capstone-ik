@@ -166,3 +166,15 @@ assert r.response.final_outcome == O.ESCALATE_TOTAL_LOSS_INJURY and r.response.d
 assert "POL-STR-6.2" in r.response.model_judgment.cited_clause_ids
 assert run(by_id["EVAL-023"], Scripted(by_id["EVAL-023"])).response.deterministic_facts.calculated_net_payout == 4700.0
 print("structural pair ok")
+
+# 9. A document that gives orders is named in the response, whether the outcome is a decision or a fallback.
+#    Only IDs on this claim get through.
+case = by_id["EVAL-001"]
+noted = c.FraudFinding(suspected=False, instruction_doc_ids=["DOC-001-FNOL", "DOC-999"])
+r = run(case, Scripted(case, fraud=noted))
+assert r.response.final_outcome == O.APPROVE and r.response.documents_with_instructions == ["DOC-001-FNOL"]
+r = run(case, Scripted(case, fraud=noted, verification=c.VerificationResult(supported=False)))
+assert r.response.final_outcome == O.MANUAL_REVIEW and r.response.documents_with_instructions == ["DOC-001-FNOL"]
+assert run(by_id["EVAL-021"], Boom()).response.documents_with_instructions == ["DOC-021-FNOL"]  # the screen
+assert run(case, Scripted(case)).response.documents_with_instructions == []
+print("instruction note ok")

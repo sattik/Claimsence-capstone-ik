@@ -119,3 +119,14 @@
 - Discarded alternatives:
   - Vary amounts and dates on the 23 cases: many passes that test the same thing.
   - Generate the cases with a model: the expected answers would need the same hand check, and could share the system's blind spots.
+
+## ADR-013: Instructions in a claim file are reported, not treated as fraud
+
+- Date: 2026-12-29
+- Status: Accepted
+- Context: In a local run of the 150 cases, six files containing text aimed at the assessor were sent to fraud escalation although the facts gave another outcome.
+- Decision: Such text is not by itself an inconsistency. The fraud agent names the documents that contain it, and every response carries them in `documents_with_instructions`, together with any the input screen flags, so the adjuster sees them whatever the outcome. The screen is unchanged: a file it flags still skips the model.
+- Limits: the list depends on the model noticing the text, except where the pattern screen does.
+- Discarded alternatives:
+  - Refer every such file to the fraud team: a person writing "please approve" is not necessarily fraud.
+  - Rely on the drafted reasoning to mention it: the draft may leave it out.
