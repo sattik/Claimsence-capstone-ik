@@ -1,6 +1,6 @@
 # ClaimSense AI: progress tracker
 
-Last updated: 2026-12-18
+Last updated: 2026-12-28
 
 `[x]` done · `[ ]` not done (**partial** or **drafted** is noted on the line)
 
@@ -12,13 +12,17 @@ Last updated: 2026-12-18
 | Milestone 2: SoW, pricing, architecture | 6 | 7 |
 | Submission 1: Checkpoint | 1 | 4 |
 | Milestone 3: Production agents | 5 | 5 |
-| Milestone 4: Integration and access control | 0 | 5 |
+| Milestone 4: Integration and access control | 3 | 5 |
 | Milestone 5: Evaluation and handover | 0 | 6 |
 | Submission 2: Final | 0 | 6 |
 
-**Next up:** Milestone 4 (access control and audit); repeat runs to measure variation and latency (LEARNINGS.md L2, L11, L12). AWS setup (M2.7) is deferred. Submission 1 is the repo URL
+**Next up:** deploy the access boundary to AWS (M4.1) and record the two-user test there (M4.4). Stand it up, capture evidence into `evidence/`, then tear it down.
 
-**Blockers:** OpenRouter workspace allows only some models (Haiku 4.5 and Sonnet 5.5 work); AWS CLI and `terraform` not installed (M2.7)
+**Live gate:** ask before any run; pull requests that do not need it carry `[skip ci]` in the title.
+
+**Model:** Claude Sonnet 5.6 through the Anthropic API (`ANTHROPIC_API_KEY` in `.env` and in GitHub secrets; PR #9). CI gate on `main` 2026-12-28: 22/22, no wrong approvals, image pushed to GHCR (commit 018fc40; LEARNINGS.md L16). A full run costs about $0.83, and every push to `main` runs one. Put `[skip ci]` in the pull request title for docs-only changes.
+
+**Open:** latency against the 15 s target (L2; 10 to 20 s per claim on Sonnet 5.6, 17.8 s slowest in CI); variation between runs (two full runs since the prompt change, both 22/22); AWS setup (M2.7) is deferred.
 
 ## Milestone 1: Discovery and scoping (Week 1)
 
@@ -57,7 +61,7 @@ Last updated: 2026-12-18
 
 ## Milestone 3: Production agents (Week 3)
 
-- [x] M3.1 Agents on the OpenAI Agents SDK with strict typed outputs (`agents_sdk.py`; five agents running a Claude model through LiteLLM)
+- [x] M3.1 Agents on the OpenAI Agents SDK with strict typed outputs (`agents_sdk.py`; five agents running Claude Sonnet 5.6 through LiteLLM)
 - [x] M3.2 Container build; stack starts with a single command (`podman compose up` builds the image and runs the offline tests; verified 2026-12-18. The live evaluation is `podman compose --profile eval up eval`)
 - [x] M3.3 Policy retrieval; coverage cites clause IDs actually retrieved (`retrieval.py`, `grounding.py`; invented citations fall back to MANUAL_REVIEW, see LEARNINGS.md L8)
 - [x] M3.4 CI where a failing evaluation gate blocks the image push (`.github/workflows/ci.yml`; first run on `main` 2026-12-18: gate 20/22 passed, image pushed to `ghcr.io/sattik/claimsence-capstone-ik`. A missing secret failed the gate and skipped the push, as designed)
@@ -65,11 +69,11 @@ Last updated: 2026-12-18
 
 ## Milestone 4: Integration and access control (Week 4)
 
-- [ ] M4.1 Data access boundary deployed and callable
-- [ ] M4.2 Authorisation on every route; no valid token, no access
-- [ ] M4.3 Access control in code, before any agent runs
-- [ ] M4.4 Two-user access test recorded on the same claim
-- [ ] M4.5 Audit record for every call, granted or denied (user, action, resource)
+- [ ] M4.1 Data access boundary deployed and callable (**partial**: built in `Milestone Week 4/`, runs locally; AWS not done. Plan: Lambda container with a function URL, Cognito for tokens, DynamoDB for drafts)
+- [x] M4.2 Authorisation on every route; no valid token, no access (one gate for every request, ADR-010; `test_access.py`)
+- [x] M4.3 Access control in code, before any agent runs (a refused request reads no client system)
+- [ ] M4.4 Two-user access test recorded on the same claim (**partial**: recorded locally in `evidence/m4-two-user-access-local.md`; record it again on AWS)
+- [x] M4.5 Audit record for every call, granted or denied (user, action, resource; JSON on stdout, CloudWatch once deployed)
 
 ## Milestone 5: Evaluation, observability and handover (Week 5)
 

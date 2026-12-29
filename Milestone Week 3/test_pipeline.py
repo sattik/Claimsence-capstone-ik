@@ -68,7 +68,7 @@ class Boom:
 n_flagged = 0
 for case in cases:
     if case["expected"]["decision"] == "REFUSED_UNAUTHORIZED":
-        continue  # access control is Milestone 4
+        continue  # refused at the access boundary: Milestone Week 4/test_access.py
     e = expectation(case)
     is_flagged = bool(flagged(case))
     n_flagged += is_flagged

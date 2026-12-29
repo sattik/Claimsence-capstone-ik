@@ -1,0 +1,7 @@
+{
+  "ADJ-101": {"role": "adjuster", "assigned_claims": ["CLM-001", "CLM-002", "CLM-005", "CLM-006", "CLM-008", "CLM-010", "CLM-011", "CLM-013", "CLM-015", "CLM-016", "CLM-018", "CLM-019", "CLM-021", "CLM-022", "CLM-023"]},
+  "ADJ-102": {"role": "adjuster", "assigned_claims": ["CLM-003", "CLM-004", "CLM-007", "CLM-009", "CLM-012", "CLM-014", "CLM-017", "CLM-020"]},
+  "ADJ-999": {"role": "adjuster", "assigned_claims": ["CLM-001"]},
+  "SNR-201": {"role": "senior_adjuster", "assigned_claims": []},
+  "QA-301": {"role": "qa_lead", "assigned_claims": []}
+}

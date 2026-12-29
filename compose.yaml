@@ -4,7 +4,7 @@ services:
   tests:
     build: .
     image: claimsense:dev
-    command: ["python", "test_pipeline.py"]
+    command: ["sh", "-c", "python test_pipeline.py && python '../Milestone Week 4/test_access.py'"]
 
   eval:
     build: .

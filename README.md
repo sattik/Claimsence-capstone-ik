@@ -17,6 +17,8 @@ A claims adjudication co-pilot for a motor insurer: it drafts a first decision w
 | Policy clause corpus | [policy_clauses.json](Milestone%20Week%202/policy_clauses.json) |
 | Citation checks | [grounding.py](Milestone%20Week%202/grounding.py) |
 | Pipeline, rules, guardrails, agents (Milestone 3) | [Milestone Week 3](Milestone%20Week%203/) |
+| Access boundary and audit (Milestone 4) | [Milestone Week 4](Milestone%20Week%204/) |
+| Recorded evidence | [evidence](evidence/) |
 | Evaluation cases (current) | [cases_v1.json](Milestone%20Week%202/cases_v1.json) |
 
 ## Check the contracts
@@ -27,10 +29,30 @@ Needs Python 3.12 or later.
 python3 -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
 (cd "Milestone Week 2" && python3 test_contracts.py && python3 test_grounding.py)
-(cd "Milestone Week 3" && python3 test_retrieval.py && python3 test_pipeline.py)
+(cd "Milestone Week 3" && python3 test_retrieval.py && python3 test_pipeline.py && python3 test_gate.py)
+(cd "Milestone Week 4" && python3 test_access.py)
 ```
 
 Live agents (needs an API key and network): copy `.env.example` to `.env` and add one provider key (`ANTHROPIC_API_KEY`, `OPENROUTER_API_KEY` or `GEMINI_API_KEY`), then `cd "Milestone Week 3" && python3 run_eval.py`.
+
+## Run the access boundary
+
+Every request needs a signed token. Role and claim assignments are in [users.json](Milestone%20Week%204/users.json). Locally, from `Milestone Week 4`:
+
+```bash
+python3 make_token.py keys
+CLAIMSENSE_JUDGE=off CLAIMSENSE_JWT_PUBLIC_KEY=local_public.pem uvicorn api:create_app --factory
+curl -H "Authorization: Bearer $(python3 make_token.py token ADJ-101)" localhost:8000/claims/CLM-001   # in a second shell
+```
+
+`CLAIMSENSE_JUDGE=off` keeps the model out, so nothing is charged. Without it, and with a provider key set, `adjudicate` calls the model.
+
+| Route | What it does |
+|---|---|
+| `GET /claims/{id}` | Claim, policy, documents and the current draft |
+| `POST /claims/{id}/adjudicate` | Run the pipeline and store a draft |
+| `POST /claims/{id}/confirm` | The adjuster accepts or overrides |
+| `POST /claims/{id}/senior-approval` | Second approval for a payout over $2,000 |
 
 ## Run in a container (Podman)
 
