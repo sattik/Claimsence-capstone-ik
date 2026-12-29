@@ -239,6 +239,38 @@ Runs 1 to 5 used 21 cases; run 6 used 22 after EVAL-023 was added. Both exclude 
 
 ---
 
+## L15. Telling the drafter what not to cite made Haiku 5.5 worse
+
+**Symptom.** A prompt fix for stray rule-clause citations dropped Haiku 5.5 from 19/22 to 16/22.
+
+**Evidence.** Local runs, one each, through `claude -p` (not the API path). Before: EVAL-003 and EVAL-023 cited unretrieved rule clauses. After: no unretrieved citations, but drafts explained their omissions ("POL-STR-6.2 is not cited because..."), and the verifier rejected those statements (EVAL-003, 004, 009, 014, 023). EVAL-017 cited no clause and failed validation.
+
+**Cause.** The instruction said what to leave out, and Haiku reported on following it in `reasoning`, which the verifier checks.
+
+**Change.** Added citation rules to the drafting prompt in `agents_sdk.py` (not merged).
+
+**Result.** **Open.** 16/22, no wrong approvals. A second wording (list only supporting clauses, always at least one, POL-FRAUD-8.1 for fraud, never discuss citations) scored 19/22: the verifier and uncited failures stopped, but EVAL-007, 008 and 017 cited POL-FRAUD-8.1 without it being retrieved. Naming a clause in the prompt invites citing it (see L12).
+
+**Lesson.** Instructions about the output can leak into the output. Ask for what to include, and say the reasoning must not discuss citations.
+
+---
+
+## L16. Sonnet 5.6 failed the gate on the API path after passing through Claude Code
+
+**Symptom.** 18/22 through the Anthropic API, below the minimum of 20. The same model and prompt scored 22/22 through `claude -p`.
+
+**Evidence.** EVAL-001, 003, 010 and 023 fell back: `clause POL-STR-6.2 was not retrieved`. EVAL-001 had passed on its own minutes earlier. No wrong approvals.
+
+**Cause.** The known tendency from L11 and L12: the drafting prompt names POL-STR-6.2, and the model cites it on claims with no structural damage. Why the two paths differ is not known; they handle search and structured output differently, and each was one run.
+
+**Change.** Three sentences added to the drafting prompt in `agents_sdk.py`: cite only clauses that support the outcome and POL-STR-6.2 only for structural damage; do not discuss citations in the reasoning; always cite at least one, from the coverage finding if no rule clause applies.
+
+**Result.** Full run through the Anthropic API: 22/22, no wrong approvals. The step before the last sentence passed 6/7 targeted cases (EVAL-017 cited no clause). One full run, tuned against these same cases.
+
+**Lesson.** A score from a stand-in path does not carry over. Confirm on the path CI uses.
+
+---
+
 ## Template
 
 ```
