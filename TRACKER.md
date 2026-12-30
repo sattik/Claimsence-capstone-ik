@@ -13,10 +13,10 @@ Last updated: 2026-12-29
 | Submission 1: Checkpoint | 1 | 4 |
 | Milestone 3: Production agents | 5 | 5 |
 | Milestone 4: Integration and access control | 5 | 5 |
-| Milestone 5: Evaluation and handover | 3 | 6 |
+| Milestone 5: Evaluation and handover | 5 | 6 |
 | Submission 2: Final | 0 | 6 |
 
-**Next up:** Milestone 5, part 4: runbook, handover pack, presentation. The AWS deployment is up with the model on; `./deploy/teardown.sh` removes it.
+**Next up:** give the presentation (M5.5), retake the console screenshots (S2.6), latency work, then the final gate run and the `final` tag. The AWS deployment is up with the model on; `./deploy/teardown.sh` removes it.
 
 **Live gate:** ask before any run; pull requests that do not need it carry `[skip ci]` in the title.
 
@@ -80,15 +80,15 @@ Last updated: 2026-12-29
 - [x] M5.1 150 evaluation cases with adversarial families; gate passes with model required (ADR-012; live on `main` 2026-12-29, [run](https://github.com/sattik/Claimsence-capstone-ik/actions/runs/52639528090): 148/150; fraud recall 23/23 with 0 false positives of 122; prompt injection 14/15; total loss and injury 27/28; other families all passed; held out 30/31. Both misses went to manual review: EVAL-091, held out, clause POL-BI-7.1 not retrieved; EVAL-125, the case states no cause of loss)
 - [x] M5.2 Dashboard (error rate, call volume, p95 latency) and one alarm (ADR-017; `deploy/monitoring.py`; created on AWS 2026-12-29 and the alarm seen to fire. Dashboard and alarm screenshots in `evidence/`)
 - [x] M5.3 Incident drill and one-page report with time to recovery (`evidence/m5-incident-drill.md`: 3 min 46 s from alarm to verified recovery)
-- [ ] M5.4 Runbook: add user, roll back, escalate a claim manually, update policy corpus
-- [ ] M5.5 Client presentation with live demo
-- [ ] M5.6 Handover pack
+- [x] M5.4 Runbook: add user, roll back, escalate a claim manually, update policy corpus (`Milestone Week 5/runbook.md`; not yet followed by a first-time operator)
+- [ ] M5.5 Client presentation with live demo (**drafted**: `Milestone Week 5/presentation.md`; not yet given)
+- [x] M5.6 Handover pack (`Milestone Week 5/handover.md`)
 
 ## Submission 2: Final (due end of Week 5, graded out of 100)
 
 - [ ] S2.1 Codebase at the `final` tag
 - [ ] S2.2 Deployed frontend URL, up until grading ends
-- [ ] S2.3 Observation document (deployment, evaluation, observability, reliability, handover, observations)
+- [ ] S2.3 Observation document (**drafted**: `Milestone Week 5/observations.md`; update after the final gate run)
 - [ ] S2.4 Demo recording, 10 minutes or less
 - [ ] S2.5 CI run on the submitted commit
-- [ ] S2.6 Annotated AWS screenshot set
+- [ ] S2.6 Annotated AWS screenshot set (**partial**: dashboard and alarm; audit records, frontend, Lambda console and registry taken; CI run on the submitted commit to take)
