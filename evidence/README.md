@@ -6,6 +6,10 @@
 
 Console screenshots, with the account bar cropped off. Times are UTC.
 
+**Dashboard after the drill:** error rate, call volume, p95 time, fallback rate (100% while the fault was live), failures and the alarm. The warning triangle on the two rate graphs marks periods with no traffic, where there is nothing to divide by.
+
+![Dashboard](screenshots/m5-7-dashboard.png)
+
 **Alarm history:** OK, then In alarm at 02:09:18 when the two drill claims failed, then OK again at 02:14:18 after the rollback.
 
 ![Alarm history](screenshots/m5-6-alarm-history.png)
