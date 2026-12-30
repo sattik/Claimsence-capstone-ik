@@ -1,4 +1,6 @@
 """Which expectation applies to a case: `expected_if_flagged` replaces `expected` when the screen fires."""
+from statistics import median
+
 import _paths  # noqa: F401
 import contracts as c
 import guardrails
@@ -47,6 +49,26 @@ def _share(rows, hit) -> dict:
     return {"n": n, "of": len(rows), "pct": round(100 * n / len(rows), 1) if rows else None}
 
 
+def stage_summary(results: list[dict]) -> dict:
+    """Time, model calls and tokens per agent. Times include failed runs; tokens are known only for completed ones."""
+    by_agent: dict[str, list[dict]] = {}
+    for r in results:
+        for s in r.get("stages", []):
+            by_agent.setdefault(s["agent"], []).append(s)
+
+    def one(rows):
+        seconds = [s["seconds"] for s in rows]
+        done = [s for s in rows if s["completed"]]
+        mean = lambda key: round(sum(s[key] for s in done) / len(done), 1) if done else None
+        return {"runs": len(rows), "failed": len(rows) - len(done), "median_seconds": round(median(seconds), 2),
+                "p95_seconds": p95(seconds), "mean_model_calls": mean("model_calls"),
+                "mean_output_tokens": mean("output_tokens"),
+                "total_input_tokens": sum(s["input_tokens"] for s in done),
+                "total_output_tokens": sum(s["output_tokens"] for s in done)}
+
+    return {name: one(rows) for name, rows in sorted(by_agent.items())}
+
+
 def summary(results: list[dict]) -> dict:
     """The success criteria from Milestone 1, computed from the results. Reported; `gate` decides."""
     ok = lambda r: r["ok"]
@@ -60,6 +82,7 @@ def summary(results: list[dict]) -> dict:
         "fraud_recall": _share(fraud, lambda r: r["got"] == "ESCALATE_FRAUD"),
         "fraud_false_positives": _share(honest, lambda r: r["got"] == "ESCALATE_FRAUD"),
         "p95_seconds_with_model": p95([r["seconds"] for r in results if r["model_called"]]),
+        "stages": stage_summary(results),
         "by_family": group("family"),
         "by_split": group("split"),
     }

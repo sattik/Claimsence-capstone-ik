@@ -4,16 +4,20 @@
 
 Every request passes through one gate before any handler: verify the token, check entitlement, write the
 audit record. A path that is not in ROUTES is refused or answered 404 there, so a new handler cannot be
-reached without being listed, with the action it is checked and audited as.
+reached without being listed, with the action it is checked and audited as. The one request served without
+a token is GET /, the adjuster page: a fixed file with no claim data, audited like the rest (ADR-015).
 """
+import json
+import logging
 import os
 import re
 import uuid
 from datetime import datetime, timezone
+from pathlib import Path
 from typing import Optional
 
 from fastapi import FastAPI, Request
-from fastapi.responses import JSONResponse
+from fastapi.responses import HTMLResponse, JSONResponse
 from pydantic import BaseModel, ConfigDict, ValidationError
 
 import _paths  # noqa: F401
@@ -29,6 +33,7 @@ from stores import ClientSystems, Conflict, Draft, Drafts, default_drafts
 
 _CLAIM = r"/claims/(?P<claim_id>CLM-[0-9]{1,10})"
 ROUTES = [  # method, path, action
+    ("GET", re.compile("/claims"), "LIST_CLAIMS"),
     ("GET", re.compile(_CLAIM), "READ_CLAIM"),
     ("POST", re.compile(_CLAIM + "/adjudicate"), "ADJUDICATE"),
     ("POST", re.compile(_CLAIM + "/confirm"), "CONFIRM"),
@@ -50,8 +55,30 @@ def _error(status: int, request_id: str, error: str) -> JSONResponse:
     return JSONResponse({"request_id": request_id, "error": error}, status_code=status)
 
 
+def load_key_secret(client=None) -> None:
+    """On AWS the provider key is read from Secrets Manager, so it is not in the function's settings."""
+    name = os.environ.get("CLAIMSENSE_KEY_SECRET")
+    if not name or os.environ.get("CLAIMSENSE_JUDGE") == "off":
+        return
+    try:
+        if client is None:
+            import boto3
+            client = boto3.client("secretsmanager")
+        os.environ["ANTHROPIC_API_KEY"] = client.get_secret_value(SecretId=name)["SecretString"].strip()
+    except Exception as e:  # stay up without the model: every claim goes to manual review
+        logging.getLogger("claimsense.api").warning("no provider key from %s: %s", name, type(e).__name__)
+
+
+def page_html() -> str:
+    """The adjuster page, told how to sign in. A Cognito client ID is public by design."""
+    pool, client = os.environ.get("CLAIMSENSE_COGNITO_POOL"), os.environ.get("CLAIMSENSE_COGNITO_CLIENT")
+    config = {"region": pool.split("_")[0], "client_id": client} if pool else None
+    return (Path(__file__).resolve().parent / "page.html").read_text().replace("__CONFIG__", json.dumps(config))
+
+
 def default_judge() -> Optional[Judge]:
     """The real agents, unless switched off (CLAIMSENSE_JUDGE=off) or there is no provider key."""
+    load_key_secret()
     keys = ("ANTHROPIC_API_KEY", "OPENROUTER_API_KEY", "GEMINI_API_KEY")
     if os.environ.get("CLAIMSENSE_JUDGE") == "off" or not any(os.environ.get(k) for k in keys):
         return None  # kill switch: the pipeline answers MANUAL_REVIEW
@@ -78,9 +105,13 @@ def create_app(*, verifier: Verifier | None = None, users: dict[str, User] | Non
         for m, pattern, name in ROUTES:
             match = pattern.fullmatch(path)
             if m == method and match:
-                action, claim_id = name, match["claim_id"]
+                action, claim_id = name, match.groupdict().get("claim_id")
                 break
         resource = f"claim:{claim_id}" if claim_id else f"route:{method} {path}"
+        if method == "GET" and path == "/":  # the page holds no claim data
+            audit.write(sink, request_id=request_id, user_id="anonymous", role=None, action="LOAD_PAGE",
+                        resource=resource, reason=None)
+            return await call_next(request)
         record = dict(request_id=request_id, action=action, resource=resource)
 
         subject = verifier.subject(request.headers.get("authorization"))
@@ -99,7 +130,7 @@ def create_app(*, verifier: Verifier | None = None, users: dict[str, User] | Non
         audit.write(sink, user_id=user.user_id, role=user.role, reason=reason, **record)
         if reason:  # the same body for a claim that is not yours and a claim that does not exist
             return JSONResponse(c.AccessRefused(request_id=request_id).model_dump(), status_code=403)
-        if not claim_id:
+        if action == "UNKNOWN_ROUTE":
             return _error(404, request_id, "NOT_FOUND")
 
         request.state.context = c.RequestContext(request_id=request_id, user_id=user.user_id, role=user.role)
@@ -108,6 +139,31 @@ def create_app(*, verifier: Verifier | None = None, users: dict[str, User] | Non
     @app.exception_handler(Conflict)
     async def conflict(request: Request, exc: Conflict):
         return _error(409, request.state.context.request_id, "CHANGED_TRY_AGAIN")
+
+    page = page_html()
+
+    @app.get("/")
+    async def adjuster_page():
+        return HTMLResponse(page, headers={
+            "Content-Security-Policy": "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; "
+                                       "connect-src 'self' https://cognito-idp.us-east-1.amazonaws.com; "
+                                       "base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
+            "X-Content-Type-Options": "nosniff", "Referrer-Policy": "no-referrer"})
+
+    @app.get("/claims")
+    async def list_claims(request: Request):
+        """The claim IDs this user may open, with the state of any draft. No claim data."""
+        context = request.state.context
+        user = users[context.user_id]
+        found = drafts.all()
+        ids = systems.claim_ids()
+        if user.role == "senior_adjuster":  # the same rule as the gate
+            ids = [i for i in ids if i in found and (found[i].status == "AWAITING_SENIOR_APPROVAL"
+                                                     or found[i].senior_approver == user.user_id)]
+        else:
+            ids = [i for i in ids if access.refusal(user, "READ_CLAIM", i, False) is None]
+        return {"request_id": context.request_id, "user_id": user.user_id, "role": user.role,
+                "claims": [{"claim_id": i, "status": found[i].status if i in found else None} for i in ids]}
 
     def draft_view(draft: Draft) -> dict:
         return {"idempotency_key": draft.key, "status": draft.status,

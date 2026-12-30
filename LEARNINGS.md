@@ -351,6 +351,17 @@ Runs 1 to 5 used 21 cases; run 6 used 22 after EVAL-023 was added. Both exclude 
 
 ---
 
+## L22. The sign-in box filled itself and the token was refused
+
+**Symptom.** On the new adjuster page a pasted token was refused with `401 NO_VALID_TOKEN`.
+**Evidence.** The token box held characters before anything was pasted. The same token sent directly to the service answered 200.
+**Cause.** The box was a password field, so the browser filled in a saved value. Two other things added to it: the local server made new signing keys on each start, which voided earlier tokens, and at the next try the clipboard held other text.
+**Change.** The box is a text field masked with CSS, the form asks the browser not to fill it, it is cleared on load and on every attempt, and the error says the token may be old or expired (`Milestone Week 4/page.html`).
+**Result.** In headless Chrome the boxes start empty, a bad token is refused and cleared, and a good one signs in. Autofill itself was not reproduced there, so only the person's own browser can confirm that part.
+**Lesson.** Try a sign-in form in an everyday browser; a clean test browser has nothing to fill in.
+
+---
+
 ## Template
 
 ```

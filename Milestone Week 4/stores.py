@@ -26,6 +26,9 @@ class ClientSystems:
     def policy(self, policy_id: str) -> c.PolicyRecord:
         return self._policies[policy_id]
 
+    def claim_ids(self) -> list[str]:
+        return sorted(self._claims)
+
     def documents(self, claim_id: str) -> list[c.ClaimDocument]:
         return [d for d in self._documents if d.claim_id == claim_id]
 
@@ -64,6 +67,9 @@ class Drafts:
         text = self._by_claim.get(claim_id)
         return Draft.loads(text) if text else None
 
+    def all(self) -> dict[str, Draft]:
+        return {claim_id: Draft.loads(text) for claim_id, text in self._by_claim.items()}
+
     def put(self, claim_id: str, draft: Draft) -> None:
         """Store `draft` if nothing was written since it was read (or, for a new one, at `version`)."""
         current = self.get(claim_id)
@@ -84,6 +90,15 @@ class DynamoDrafts(Drafts):
         item = self.client.get_item(TableName=self.table, Key={"claim_id": {"S": claim_id}},
                                     ConsistentRead=True).get("Item")
         return Draft.loads(item["draft"]["S"]) if item else None
+
+    def all(self) -> dict[str, Draft]:
+        found, more = {}, {}
+        while True:  # one item per adjudicated claim, so a scan stays small
+            page = self.client.scan(TableName=self.table, ConsistentRead=True, **more)
+            found.update({i["claim_id"]["S"]: Draft.loads(i["draft"]["S"]) for i in page.get("Items", [])})
+            if "LastEvaluatedKey" not in page:
+                return found
+            more = {"ExclusiveStartKey": page["LastEvaluatedKey"]}
 
     def put(self, claim_id: str, draft: Draft) -> None:
         if draft.version:

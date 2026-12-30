@@ -13,16 +13,16 @@ Last updated: 2026-12-29
 | Submission 1: Checkpoint | 1 | 4 |
 | Milestone 3: Production agents | 5 | 5 |
 | Milestone 4: Integration and access control | 5 | 5 |
-| Milestone 5: Evaluation and handover | 0 | 6 |
+| Milestone 5: Evaluation and handover | 1 | 6 |
 | Submission 2: Final | 0 | 6 |
 
-**Next up:** Milestone 5. The AWS deployment is temporary: `./deploy/deploy.sh` brings it up, `./deploy/teardown.sh` removes it.
+**Next up:** Milestone 5, part 2: the model on in Lambda and an adjuster frontend. The AWS deployment is temporary: `./deploy/deploy.sh` brings it up, `./deploy/teardown.sh` removes it.
 
 **Live gate:** ask before any run; pull requests that do not need it carry `[skip ci]` in the title.
 
-**Model:** Claude Sonnet 5.6 through the Anthropic API (`ANTHROPIC_API_KEY` in `.env` and in GitHub secrets; PR #9). CI gate on `main` 2026-12-28: 22/22, no wrong approvals, image pushed to GHCR (commit 018fc40; LEARNINGS.md L16). A full run costs about $0.83, and every push to `main` runs one. Put `[skip ci]` in the pull request title for docs-only changes.
+**Model:** Claude Sonnet 5.6 through the Anthropic API (`ANTHROPIC_API_KEY` in `.env` and in GitHub secrets; PR #9). CI gate on `main` 2026-12-29 (commit 281b794, [run](https://github.com/sattik/Claimsence-capstone-ik/actions/runs/52639528090)): 148/150, no wrong approval or access leak, image pushed to GHCR. A full run of 150 cases costs about $6, and every push to `main` runs one. Put `[skip ci]` in the pull request title for docs-only changes.
 
-**Open:** latency against the 15 s target (L2; 10 to 20 s per claim on Sonnet 5.6, 17.8 s slowest in CI); variation between runs (two full runs since the prompt change, both 22/22); AWS setup (M2.7) is deferred.
+**Open:** latency against the 15 s target (L2; p95 16.7 s with the model in the 2026-12-29 gate); AWS setup (M2.7) is deferred.
 
 ## Milestone 1: Discovery and scoping (Week 1)
 
@@ -77,7 +77,7 @@ Last updated: 2026-12-29
 
 ## Milestone 5: Evaluation, observability and handover (Week 5)
 
-- [ ] M5.1 150 evaluation cases with adversarial families; gate passes with model required (**drafted**: 150 cases and the new gate, ADR-012; no live run yet)
+- [x] M5.1 150 evaluation cases with adversarial families; gate passes with model required (ADR-012; live on `main` 2026-12-29, [run](https://github.com/sattik/Claimsence-capstone-ik/actions/runs/52639528090): 148/150; fraud recall 23/23 with 0 false positives of 122; prompt injection 14/15; total loss and injury 27/28; other families all passed; held out 30/31. Both misses went to manual review: EVAL-091, held out, clause POL-BI-7.1 not retrieved; EVAL-125, the case states no cause of loss)
 - [ ] M5.2 Dashboard (error rate, call volume, p95 latency) and one alarm
 - [ ] M5.3 Incident drill and one-page report with time to recovery
 - [ ] M5.4 Runbook: add user, roll back, escalate a claim manually, update policy corpus

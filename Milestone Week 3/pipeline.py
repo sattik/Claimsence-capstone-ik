@@ -24,6 +24,7 @@ class Result:
     response: AdjudicationResponse
     problems: list[str] = field(default_factory=list)   # why a fallback happened, if it did
     input_flags: list[str] = field(default_factory=list)  # documents the injection screen flagged
+    trace: dict = field(default_factory=dict)  # stage times and clause IDs; empty when no model ran. Not part of the response
 
 
 def _fallback(claim, policy, in_force, why: list[str], flags) -> Result:
@@ -67,11 +68,18 @@ async def adjudicate(claim: ClaimRecord, policy: PolicyRecord, documents: list[C
     search = ClauseSearch(corpus)
     code_clauses = rules.hard_clauses(claim, policy)
     search.provide(code_clauses)
+    def traced(result: Result, findings=None) -> Result:
+        result.trace = {"stages": search.stages, "searches": search.queries, "retrieved_clause_ids": sorted(search.retrieved)}
+        if findings:
+            result.trace["coverage_clause_ids"] = findings.coverage.cited_clause_ids
+            result.trace["draft_clause_ids"] = findings.draft.cited_clause_ids
+        return result
+
     try:
         f = await asyncio.wait_for(judge.judge(claim, policy, documents, code_clauses, search), timeout)
     except Exception as e:  # timeout, API error, schema violation: never approve on failure
         log.warning("judge failed for %s: %s: %s", claim.claim_id, type(e).__name__, e)
-        return _fallback(claim, policy, True, [f"model step failed ({type(e).__name__})"], flags)
+        return traced(_fallback(claim, policy, True, [f"model step failed ({type(e).__name__})"], flags))
 
     # A structural-damage finding triggers POL-STR-6.2 by rule; code supplies it, as with the other rules.
     if f.injury.structural_damage_indicated:
@@ -93,7 +101,7 @@ async def adjudicate(claim: ClaimRecord, policy: PolicyRecord, documents: list[C
     if not f.verification.supported:
         problems.append("verifier: " + "; ".join(f.verification.unsupported_statements or ["unsupported"]))
     if problems:
-        return _fallback(claim, policy, True, sorted(set(problems)), noted)
+        return traced(_fallback(claim, policy, True, sorted(set(problems)), noted), f)
 
     # Decide
     res = rules.resolve(claim, policy, f.coverage, f.fraud, f.injury)
@@ -105,11 +113,11 @@ async def adjudicate(claim: ClaimRecord, policy: PolicyRecord, documents: list[C
         decided_by, model, cited = "DETERMINISTIC_CODE", None, res.clause_ids
         reason = f"Code rule fixed the outcome ({', '.join(res.clause_ids)}); the model proposed {d.proposed_outcome.value}."
     else:
-        return _fallback(claim, policy, True,
-                         [f"model proposed {d.proposed_outcome.value} but the rules give {res.outcome.value}"], noted)
+        return traced(_fallback(claim, policy, True,
+                                [f"model proposed {d.proposed_outcome.value} but the rules give {res.outcome.value}"], noted), f)
     resp = AdjudicationResponse(
         claim_id=claim.claim_id, final_outcome=res.outcome, decided_by=decided_by, decision_reason=reason,
         deterministic_facts=rules.facts(claim, policy, True, res.payout, cited),
         model_judgment=model, requires_senior_approval=senior, documents_with_instructions=noted,
     )
-    return Result(resp, [], flags)
+    return traced(Result(resp, [], flags), f)

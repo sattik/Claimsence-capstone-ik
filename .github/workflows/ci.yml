@@ -34,6 +34,7 @@ jobs:
           python test_retrieval.py
           python test_pipeline.py
           python test_gate.py
+          python test_trace.py
       - name: Access control and audit tests
         working-directory: Milestone Week 4
         run: python test_access.py
@@ -60,9 +61,18 @@ jobs:
             echo "::error::Add the ANTHROPIC_API_KEY secret (Settings > Secrets and variables > Actions)."
             exit 1
           fi
-          docker run --rm \
+          mkdir -p report && chmod 777 report   # the image runs as its own user
+          docker run --rm -v "$PWD/report:/report" \
             -e ANTHROPIC_API_KEY -e CLAIMSENSE_MODEL -e CLAIMSENSE_TIMEOUT=90 \
-            claimsense:ci python run_eval.py --min-pass "$MIN_PASS"
+            claimsense:ci python run_eval.py --min-pass "$MIN_PASS" --report /report/report.json
+      - name: Keep the report, also when the gate fails
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: evaluation-report
+          path: report/report.json
+          if-no-files-found: ignore
+          retention-days: 90
 
   publish:
     name: Push image (only after the gate passes)

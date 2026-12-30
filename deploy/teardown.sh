@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Delete everything deploy.sh creates, and nothing else: each command names a claimsense resource.
+# Delete everything deploy.sh creates, and the model key secret so no key is left behind. Nothing else:
+# each command names a claimsense resource.
 set -uo pipefail
 cd "$(dirname "$0")/.."
 source deploy/common.sh
@@ -11,5 +12,6 @@ gone "role" aws iam delete-role --role-name $ROLE
 POOL=$(pool_id)
 [ "$POOL" != "None" ] && gone "user pool" aws cognito-idp delete-user-pool --user-pool-id "$POOL"
 gone "table" aws dynamodb delete-table --table-name $TABLE
+gone "model key secret" aws secretsmanager delete-secret --secret-id $SECRET --force-delete-without-recovery
 gone "log group" aws logs delete-log-group --log-group-name $LOG_GROUP
 gone "image repository" aws ecr delete-repository --repository-name $NAME --force

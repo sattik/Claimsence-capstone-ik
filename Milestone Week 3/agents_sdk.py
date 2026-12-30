@@ -15,7 +15,7 @@ from pydantic import BaseModel
 
 from contracts import (ClaimDocument, ClaimRecord, CoverageFinding, DecisionOutcome, FraudFinding,
                        InjuryDamageFinding, ModelJudgmentBlock, PolicyRecord, VerificationResult)
-from judge import Findings
+from judge import Findings, stage
 from retrieval import ClauseSearch
 
 set_tracing_disabled(True)  # architecture: traces go to CloudWatch, not OpenAI
@@ -133,7 +133,11 @@ class SdkJudge:
             InjuryOut)
 
         async def run(agent, text):
-            return (await Runner.run(agent, text, max_turns=MAX_TURNS)).final_output
+            with stage(search, agent.name) as entry:
+                result = await Runner.run(agent, text, max_turns=MAX_TURNS)
+                u = result.context_wrapper.usage
+                entry.update(model_calls=u.requests, input_tokens=u.input_tokens, output_tokens=u.output_tokens)
+            return result.final_output
 
         payload = f"FACTS\n{facts}\n\nDOCUMENTS\n{docs}"
         cov, fr, inj = await asyncio.gather(run(coverage, payload), run(fraud, payload), run(injury, payload))
@@ -153,7 +157,7 @@ class SdkJudge:
             "Always cite at least one clause; if no rule clause applies, use one from the coverage finding.",
             DraftOut)
         findings = json.dumps({"coverage": cov.model_dump(), "fraud": fr.model_dump(), "injury": inj.model_dump()}, indent=1)
-        d = (await Runner.run(draft, f"FACTS\n{facts}\n\nFINDINGS\n{findings}", max_turns=MAX_TURNS)).final_output
+        d = await run(draft, f"FACTS\n{facts}\n\nFINDINGS\n{findings}")
         draft_f = ModelJudgmentBlock(**{**d.model_dump(), "confidence": min(max(d.confidence, 0.0), 1.0)})
 
         cited_text = json.dumps({
@@ -170,7 +174,7 @@ class SdkJudge:
             "Judge each statement on its own; a statement is unsupported only if nothing backs it or something "
             "contradicts it. Do not judge whether the conclusion is wise.",
             VerifyOut)
-        v = (await Runner.run(verifier, f"REASONING\n{d.reasoning}\n\nFACTS\n{facts}\n\nFINDINGS\n{findings}\n\nCITED TEXT\n{cited_text}", max_turns=MAX_TURNS)).final_output
+        v = await run(verifier, f"REASONING\n{d.reasoning}\n\nFACTS\n{facts}\n\nFINDINGS\n{findings}\n\nCITED TEXT\n{cited_text}")
         return Findings(coverage_f, fraud_f, injury_f, draft_f, VerificationResult(
             supported=all(k.supported for k in v.checks) and bool(v.checks),  # code derives the verdict
             unsupported_statements=[k.statement for k in v.checks if not k.supported]))

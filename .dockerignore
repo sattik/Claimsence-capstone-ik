@@ -7,5 +7,6 @@ __pycache__
 *.pyc
 *.pdf
 *.html
+!Milestone Week 4/page.html
 **/*.pem
 **/__pycache__
