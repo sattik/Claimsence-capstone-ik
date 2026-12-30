@@ -11,6 +11,7 @@ import json
 import logging
 import os
 import re
+import time
 import uuid
 from datetime import datetime, timezone
 from pathlib import Path
@@ -28,6 +29,7 @@ from pipeline import adjudicate
 
 import access
 import audit
+import telemetry
 from auth import User, Verifier, load_users
 from stores import ClientSystems, Conflict, Draft, Drafts, default_drafts
 
@@ -88,18 +90,34 @@ def default_judge() -> Optional[Judge]:
 
 def create_app(*, verifier: Verifier | None = None, users: dict[str, User] | None = None,
                systems: ClientSystems | None = None, judge: Judge | None | str = "default",
-               drafts: Drafts | None = None, sink: audit.Sink = audit.stdout_sink) -> FastAPI:
+               drafts: Drafts | None = None, sink: audit.Sink = audit.stdout_sink,
+               request_sink: audit.Sink = audit.stdout_sink) -> FastAPI:
     verifier = verifier or Verifier.from_env()
     users = load_users() if users is None else users
     systems = systems or ClientSystems()
+    model_expected = judge == "default" and os.environ.get("CLAIMSENSE_JUDGE") == "on"
     judge = default_judge() if judge == "default" else judge
     drafts = default_drafts() if drafts is None else drafts
     corpus = load_corpus()
     app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None, redirect_slashes=False)
 
     @app.middleware("http")
+    async def logged(request: Request, call_next):
+        """Time every request, refused or not, and write its log line. The gate runs inside."""
+        request.state.request_id, request.state.action = str(uuid.uuid4()), "UNKNOWN_ROUTE"
+        request.state.resource, request.state.metrics = f"route:{request.method} {request.url.path}", {}
+        start, status = time.monotonic(), 500
+        try:
+            response = await gate(request, call_next)
+            status = response.status_code
+            return response
+        finally:
+            request_sink(telemetry.request_line(
+                request_id=request.state.request_id, action=request.state.action, resource=request.state.resource,
+                status=status, milliseconds=(time.monotonic() - start) * 1000, extra=request.state.metrics))
+
     async def gate(request: Request, call_next):
-        request_id = str(uuid.uuid4())
+        request_id = request.state.request_id
         method, path = request.method, request.url.path
         action, claim_id = "UNKNOWN_ROUTE", None
         for m, pattern, name in ROUTES:
@@ -108,7 +126,9 @@ def create_app(*, verifier: Verifier | None = None, users: dict[str, User] | Non
                 action, claim_id = name, match.groupdict().get("claim_id")
                 break
         resource = f"claim:{claim_id}" if claim_id else f"route:{method} {path}"
+        request.state.action, request.state.resource = action, resource
         if method == "GET" and path == "/":  # the page holds no claim data
+            request.state.action = "LOAD_PAGE"
             audit.write(sink, request_id=request_id, user_id="anonymous", role=None, action="LOAD_PAGE",
                         resource=resource, reason=None)
             return await call_next(request)
@@ -200,7 +220,9 @@ def create_app(*, verifier: Verifier | None = None, users: dict[str, User] | Non
 
         if first := kept():  # do not pay for the model again
             return first
+        started = time.monotonic()
         result = await adjudicate(claim, policy, documents, corpus, judge)
+        request.state.metrics.update(telemetry.adjudication(result, time.monotonic() - started, model_expected))
         if first := kept():  # another request finished, and may have been confirmed, while the model ran
             return first
         old = drafts.get(claim_id)
