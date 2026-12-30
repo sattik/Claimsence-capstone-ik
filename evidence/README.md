@@ -1,5 +1,19 @@
 # Evidence
 
+## Milestone 5, incident drill (2026-12-30 UTC)
+
+[m5-incident-drill.md](m5-incident-drill.md): the one-page incident report, with times taken from the service log and the alarm history.
+
+Console screenshots, with the account bar cropped off. Times are UTC.
+
+**Alarm history:** OK, then In alarm at 02:09:18 when the two drill claims failed, then OK again at 02:14:18 after the rollback.
+
+![Alarm history](screenshots/m5-6-alarm-history.png)
+
+**Alarm definition:** two or more failures within 5 minutes.
+
+![Alarm graph and settings](screenshots/m5-6-alarm-graph.png)
+
 ## Milestone 4, access control and audit (deployed to us-east-1 on 2026-12-29, then torn down)
 
 Account numbers are redacted. The function URL and pool shown here no longer exist.
