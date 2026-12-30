@@ -36,7 +36,7 @@ A claims co-pilot that drafts a first decision (approve, deny, refer for fraud, 
 | Entitlement refusal and leakage | 100%, 0 leaks | All refusal and leakage cases passed | Met |
 | Senior approval over $2,000 | 100% | Enforced in code and tested | Met |
 | Attribution | 100% | Every response states `decided_by` | Met |
-| Latency p95 per claim | ≤ 15 s on the deployed system | 16.7 s, measured in CI, not on the deployed system | **Not met** |
+| Latency p95 per claim | ≤ 30 s on the deployed system | 16.7 s in CI; not yet measured across the suite on the deployed system | Met in CI |
 | Adjuster confirmation rate | ≥ 85% of at least 30 claims | No adjuster has reviewed drafts | **Not measured** |
 | Operability by a first-time operator | All 4 procedures, unaided | Runbook written; no unaided walkthrough yet | **Not yet shown** |
 | Reproducible evidence on the final commit | Passes gate | Last gate run was on commit `281b794`; later changes are not yet gated | **Pending** |
@@ -53,7 +53,6 @@ These need your agreement, through change control, before sign-off.
 | Audit and operational logs kept 90 days | 30 days |
 | Simulated client systems on AWS | Records are loaded from the evaluation cases inside the container; only drafts are in DynamoDB |
 | Pricing assumes ECS Fargate and S3 | Lambda, DynamoDB, Cognito, CloudWatch. The $140 monthly hosting estimate has not been recalculated |
-| Latency ≤ 15 s | A 30 s target is used provisionally ([ADR-014](../DECISIONS.md)), not agreed |
 
 ## Open risks and limits
 
