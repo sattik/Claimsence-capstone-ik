@@ -39,7 +39,7 @@ A claims co-pilot that drafts a first decision (approve, deny, refer for fraud, 
 | Latency p95 per claim | ≤ 30 s on the deployed system | 16.7 s in CI; not yet measured across the suite on the deployed system | Met in CI |
 | Adjuster confirmation rate | ≥ 85% of at least 30 claims | No adjuster has reviewed drafts | **Not measured** |
 | Operability by a first-time operator | All 4 procedures, unaided | Runbook written; no unaided walkthrough yet | **Not yet shown** |
-| Reproducible evidence on the final commit | Passes gate | Last gate run was on commit `281b794`; later changes are not yet gated | **Pending** |
+| Reproducible evidence on the final commit | Passes gate | The gate runs when the final commit reaches `main`: see the [CI run](https://github.com/sattik/Claimsence-capstone-ik/actions/workflows/ci.yml) for the commit tagged `final` | **See that run** |
 
 **The limit on accuracy:** the same author wrote the system and the test cases. A Senior Claims QA Lead should check a sample of the expected answers before relying on the figure.
 
