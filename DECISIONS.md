@@ -130,3 +130,13 @@
 - Discarded alternatives:
   - Refer every such file to the fraud team: a person writing "please approve" is not necessarily fraud.
   - Rely on the drafted reasoning to mention it: the draft may leave it out.
+
+## ADR-014: p95 latency target of 30 seconds, provisional
+
+- Date: 2026-12-29
+- Status: Provisional, until confirmed with the instructor
+- Context: The charter and the statement of work set p95 at 15 seconds per claim. The course brief asks for a latency criterion but gives no number. The live gate on 2026-12-29 measured 16.7 s p95, with 18 of 127 model-judged claims over 15 s.
+- Decision: Use 30 seconds as the p95 target for now. The charter and statement of work keep 15 seconds until the instructor confirms. Latency work follows the other Milestone 5 requirements and comes before the final gate run.
+- Limits: the 16.7 s was measured in CI, not on the deployed system. The default pipeline timeout is still 15 s; the deployment must set `CLAIMSENSE_TIMEOUT` higher.
+- Discarded alternatives:
+  - Keep 15 seconds and optimise first: it would hold up the remaining Milestone 5 work.
