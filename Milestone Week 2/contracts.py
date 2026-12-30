@@ -308,7 +308,7 @@ class AuditRecord(BaseModel):
     request_id: str
     user_id: str  # "anonymous" when there is no valid token
     role: Optional[Literal["adjuster", "senior_adjuster", "qa_lead"]] = None
-    action: Literal["READ_CLAIM", "ADJUDICATE", "CONFIRM", "SENIOR_APPROVE", "UNKNOWN_ROUTE"]
+    action: Literal["LOAD_PAGE", "LIST_CLAIMS", "READ_CLAIM", "ADJUDICATE", "CONFIRM", "SENIOR_APPROVE", "UNKNOWN_ROUTE"]
     resource: str = Field(..., min_length=1)  # for example claim:CLM-001
     result: Literal["GRANTED", "DENIED"]
     reason: Optional[Literal["NOT_ASSIGNED", "NO_VALID_TOKEN", "ROLE_NOT_PERMITTED"]] = None

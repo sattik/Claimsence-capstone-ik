@@ -1,0 +1,284 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ClaimSense adjuster</title>
+<style>
+  :root { --navy:#0f2a4a; --blue:#1d5fbf; --ink:#1b2430; --muted:#5d6b7c; --line:#dde3ec; --bg:#f3f5f9;
+          --green:#1f7a4d; --red:#b3261e; --amber:#9a5b00; --purple:#5b4b9a; }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body { margin: 0; font: 14px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--ink); background: var(--bg); }
+  header { display: flex; align-items: center; gap: 12px; padding: 10px 20px; background: var(--navy); color: #fff; }
+  header h1 { margin: 0; font-size: 18px; letter-spacing: .2px; }
+  header .sub { font-size: 12px; color: #b9c8dd; }
+  header .spacer { flex: 1; }
+  input, select, button { font: inherit; padding: 7px 10px; border: 1px solid #c3ccda; border-radius: 6px; background: #fff; color: var(--ink); }
+  button { cursor: pointer; } button:disabled { cursor: wait; opacity: .6; }
+  button.primary { background: var(--blue); border-color: var(--blue); color: #fff; font-weight: 600; }
+  header button { background: transparent; color: #fff; border-color: #56708f; }
+  #signin { max-width: 360px; margin: 72px auto; display: flex; flex-direction: column; gap: 10px; }
+  #signin h2 { margin: 0; } #password-fields { display: flex; flex-direction: column; gap: 10px; }
+  .card { background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; margin-bottom: 14px; box-shadow: 0 1px 2px rgba(15,42,74,.06); }
+  .card h3 { margin: 0 0 8px; font-size: 12px; text-transform: uppercase; letter-spacing: .6px; color: var(--muted); }
+  #app { display: grid; grid-template-columns: 250px minmax(0, 1fr); gap: 16px; padding: 16px 20px; max-width: 1280px; margin: 0 auto; }
+  #queue { align-self: start; position: sticky; top: 12px; padding: 10px; }
+  #filter { width: 100%; margin-bottom: 8px; }
+  #claims { max-height: 72vh; overflow: auto; }
+  #claims button { display: flex; justify-content: space-between; align-items: center; width: 100%; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; text-align: left; }
+  #claims button[aria-current="true"] { background: #e8f0fc; box-shadow: inset 3px 0 0 var(--blue); }
+  .badge { font-size: 11px; font-weight: 600; padding: 1px 8px; border-radius: 99px; background: #eceff4; color: var(--muted); white-space: nowrap; }
+  .badge.DRAFT { background: #e8f0fc; color: var(--blue); } .badge.FINAL { background: #e5f4ec; color: var(--green); }
+  .badge.AWAITING_SENIOR_APPROVAL { background: #fdf1dc; color: var(--amber); }
+  .title { display: flex; align-items: center; gap: 10px; margin: 0 0 10px; font-size: 22px; }
+  .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-bottom: 14px; }
+  .tile { background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 10px 14px; }
+  .tile span { display: block; font-size: 12px; color: var(--muted); } .tile strong { font-size: 18px; }
+  .decision { border-top: 5px solid var(--muted); }
+  .decision.APPROVE { border-top-color: var(--green); } .decision.DENY { border-top-color: var(--red); }
+  .decision.ESCALATE_FRAUD, .decision.ESCALATE_TOTAL_LOSS_INJURY, .decision.MANUAL_REVIEW { border-top-color: var(--amber); }
+  .outcome { font-size: 22px; font-weight: 700; }
+  .cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 14px; }
+  .code { border-left: 4px solid var(--green); } .model { border-left: 4px solid var(--purple); }
+  .warn { border-left: 4px solid var(--amber); background: #fffaf0; }
+  .chip { display: inline-block; font: 12px ui-monospace, monospace; background: #eef1f7; border-radius: 5px; padding: 1px 6px; margin: 2px 4px 2px 0; }
+  table { width: 100%; border-collapse: collapse; } th, td { text-align: left; padding: 5px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { font-weight: 400; color: var(--muted); width: 55%; }
+  .doc p { margin: 4px 0 0; white-space: pre-wrap; word-break: break-word; }
+  .verdict { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .muted { color: var(--muted); }
+  #token { -webkit-text-security: disc; }  /* masked, without being a password field that gets auto-filled */
+  #status { position: fixed; right: 16px; bottom: 16px; max-width: 420px; background: var(--navy); color: #fff; padding: 10px 14px; border-radius: 8px; }
+  #status:empty { display: none; }
+  @media (max-width: 760px) { #app { grid-template-columns: 1fr; } #queue { position: static; } #claims { max-height: 220px; } }
+</style>
+</head>
+<body>
+<header>
+  <svg width="30" height="34" viewBox="0 0 30 34" aria-hidden="true">
+    <path d="M15 1 28 6v10c0 8-5 14-13 17C7 30 2 24 2 16V6z" fill="#1d5fbf" stroke="#fff" stroke-width="1.5"/>
+    <path d="m8 17 5 5 9-10" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+  </svg>
+  <div><h1>ClaimSense adjuster</h1><div class="sub">Motor claims workbench · synthetic data only</div></div>
+  <div class="spacer"></div>
+  <span id="who"></span>
+  <button id="signout" hidden>Sign out</button>
+</header>
+
+<form id="signin" class="card" autocomplete="off">
+  <h2>Adjuster sign in</h2>
+  <div class="muted">A first decision with its evidence. A licensed adjuster confirms every outcome.</div>
+  <span id="password-fields">
+    <input id="username" placeholder="User ID" autocomplete="off">
+    <input id="password" type="password" placeholder="Password" autocomplete="new-password">
+  </span>
+  <input id="token" type="text" placeholder="Paste a token" autocomplete="off" spellcheck="false" hidden>
+  <button class="primary">Sign in</button>
+</form>
+
+<div id="app" hidden>
+  <nav id="queue" class="card">
+    <h3>Claims queue</h3>
+    <input id="filter" placeholder="Find a claim number" aria-label="Find a claim">
+    <div id="claims"></div>
+  </nav>
+  <main id="claim"><div class="card muted">Choose a claim from the queue.</div></main>
+</div>
+<div id="status" role="status"></div>
+
+<script>
+"use strict";
+const CONFIG = __CONFIG__;
+const OUTCOMES = ["APPROVE", "DENY", "ESCALATE_TOTAL_LOSS_INJURY", "ESCALATE_FRAUD"];
+const $ = id => document.getElementById(id);
+let token = null, me = null, current = null;
+
+const LABELS = { APPROVE: "Approve", DENY: "Deny", ESCALATE_TOTAL_LOSS_INJURY: "Refer: total loss or injury",
+                 ESCALATE_FRAUD: "Refer: fraud investigation", MANUAL_REVIEW: "Manual review",
+                 DRAFT: "Drafted", AWAITING_SENIOR_APPROVAL: "Awaiting senior", FINAL: "Final" };
+const label = v => LABELS[v] || v;
+const DOCS = { fnol: "First notice of loss", repair_estimate: "Repair estimate", police_report: "Police report",
+               medical_intake: "Medical intake", tow_receipt: "Tow receipt", telematics_log: "Telematics log",
+               weather_log: "Weather log", trip_log: "Trip log", incident_log: "Incident log" };
+const money = v => v === null || v === undefined ? "Not calculated" : "$" + Number(v).toLocaleString("en-US");
+const yes = v => v ? "Yes" : "No";
+
+// All claim text is untrusted: it only ever goes in as text, never as HTML.
+function el(tag, attrs, ...children) {
+  const node = document.createElement(tag);
+  Object.assign(node, attrs || {});
+  node.append(...children.filter(c => c !== null && c !== undefined && c !== false));
+  return node;
+}
+const say = text => { $("status").textContent = text; };
+const badge = status => el("span", { className: "badge " + (status || "") }, status ? label(status) : "New");
+const card = (title, ...children) => el("div", { className: "card" }, el("h3", null, title), ...children);
+const table = rows => el("table", null, el("tbody", null, ...rows.map(([k, v]) =>
+  el("tr", null, el("th", null, k), el("td", null, String(v))))));
+const chips = ids => el("div", null, ...ids.map(i => el("span", { className: "chip" }, i)));
+const tile = (name, value) => el("div", { className: "tile" }, el("span", null, name), el("strong", null, value));
+
+async function api(method, path, body) {
+  const response = await fetch(path, { method, headers: { Authorization: "Bearer " + token },
+                                       body: body ? JSON.stringify(body) : undefined });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(response.status + " " + (data.error || "request failed"));
+  return data;
+}
+
+async function cognitoSignIn(username, password) {
+  const response = await fetch(`https://cognito-idp.${CONFIG.region}.amazonaws.com/`, {
+    method: "POST",
+    headers: { "Content-Type": "application/x-amz-json-1.1",
+               "X-Amz-Target": "AWSCognitoIdentityProviderService.InitiateAuth" },
+    body: JSON.stringify({ AuthFlow: "USER_PASSWORD_AUTH", ClientId: CONFIG.client_id,
+                           AuthParameters: { USERNAME: username, PASSWORD: password } }) });
+  const data = await response.json().catch(() => ({}));
+  if (!data.AuthenticationResult) throw new Error(data.message || "sign-in failed");
+  return data.AuthenticationResult.AccessToken;
+}
+
+async function guard(button, work) {
+  if (button) button.disabled = true;
+  try { await work(); } catch (e) { say(e.message); }
+  if (button) button.disabled = false;
+}
+
+function showQueue() {
+  const text = $("filter").value.trim().toUpperCase();
+  $("claims").replaceChildren(...me.claims.filter(c => c.claim_id.includes(text)).map(c => {
+    const row = el("button", { type: "button" }, el("span", null, c.claim_id), badge(c.status));
+    row.setAttribute("aria-current", String(c.claim_id === current));
+    row.onclick = () => guard(row, async () => { say(""); await openClaim(c.claim_id); });
+    return row;
+  }));
+  if (!me.claims.length) $("claims").replaceChildren(el("p", { className: "muted" }, "No claims are waiting for you."));
+}
+
+async function loadClaims() {
+  me = await api("GET", "/claims");
+  $("who").textContent = `${me.user_id} · ${me.role.replace("_", " ")}`;
+  showQueue();
+}
+
+function decision(id, draft) {
+  const a = draft.adjudication, facts = a.deterministic_facts, model = a.model_judgment;
+  const source = { OPENAI_AGENT_MODEL: "Model judgment, checked by code",
+                   DETERMINISTIC_CODE: "Decided by code rules",
+                   DETERMINISTIC_FALLBACK: "No first decision: a person must review" }[a.decided_by];
+  const senior = me.role === "senior_adjuster" && draft.status === "AWAITING_SENIOR_APPROVAL";
+  return el("div", null,
+    el("div", { className: "card decision " + a.final_outcome },
+      el("h3", null, "Recommended first decision"),
+      el("div", { className: "outcome" }, label(a.final_outcome)),
+      el("div", { className: "muted" }, `${source} (${a.decided_by})`),
+      el("p", null, a.decision_reason),
+      a.requires_senior_approval && el("strong", null, "Needs a senior adjuster's second approval.")),
+    a.documents_with_instructions.length > 0 && el("div", { className: "card warn" },
+      el("strong", null, "Check before deciding: "),
+      "these documents contain instructions aimed at the reader: " + a.documents_with_instructions.join(", ")),
+    el("div", { className: "cols" },
+      el("div", { className: "card code" }, el("h3", null, "Computed by code"), table([
+        ["Policy active on loss date", yes(facts.policy_active_on_loss_date)],
+        ["Repair cost as share of vehicle value", (facts.repair_to_acv_ratio * 100).toFixed(1) + "%"],
+        ["Over total loss threshold", yes(facts.exceeds_total_loss_threshold)],
+        ["Net payout", money(facts.calculated_net_payout)]]), chips(facts.cited_clause_ids)),
+      model && el("div", { className: "card model" }, el("h3", null, "Model judgment"),
+        model.reasoning !== a.decision_reason && el("p", null, model.reasoning),
+        model.narrative_inconsistencies_found.length > 0 &&
+          el("ul", null, ...model.narrative_inconsistencies_found.map(t => el("li", null, t))),
+        el("div", { className: "muted" }, "Policy clauses cited"), chips(model.cited_clause_ids),
+        el("div", { className: "muted" }, "Documents cited"), chips(model.cited_doc_ids))),
+    draft.confirmed_outcome && card("Adjuster's verdict",
+      el("strong", null, label(draft.confirmed_outcome)),
+      draft.confirmed_net_payout === null ? "" : ` · payout ${money(draft.confirmed_net_payout)}`, " ",
+      badge(draft.status)),
+    (senior || (me.role === "adjuster" && draft.status === "DRAFT")) && confirmForm(id, draft, senior));
+}
+
+function confirmForm(id, draft, senior) {
+  const proposed = draft.confirmed_outcome || draft.adjudication.final_outcome;
+  const amount = draft.confirmed_net_payout ?? draft.adjudication.deterministic_facts.calculated_net_payout;
+  const outcome = el("select", null, el("option", { value: "" }, "Choose an outcome"),
+                     ...OUTCOMES.map(o => el("option", { value: o }, label(o))));
+  if (OUTCOMES.includes(proposed)) outcome.value = proposed;
+  const payout = el("input", { type: "number", step: "0.01", min: "0", value: amount ?? "", placeholder: "Payout in USD" });
+  const button = el("button", { className: "primary" }, senior ? "Give second approval" : "Confirm decision");
+  button.onclick = () => guard(button, async () => {
+    if (!outcome.value) return say("Choose an outcome first.");
+    const body = { draft_idempotency_key: draft.idempotency_key, confirmed_outcome: outcome.value,
+                   confirmed_net_payout: outcome.value === "APPROVE" && payout.value !== "" ? Number(payout.value) : null };
+    const done = await api("POST", `/claims/${id}/${senior ? "senior-approval" : "confirm"}`, body);
+    say(`${id}: ${label(done.status)}`);
+    await loadClaims();
+    // A senior adjuster keeps access to what they approved; anyone else still has the claim.
+    await openClaim(id);
+  });
+  return card(senior ? "Second approval" : "Your verdict", el("div", { className: "verdict" }, outcome, payout, button));
+}
+
+async function openClaim(id) {
+  const data = await api("GET", "/claims/" + id);
+  const claim = data.claim, policy = data.policy, draft = data.draft;
+  current = id;
+  showQueue();
+  const view = [
+    el("h2", { className: "title" }, id, badge(draft && draft.status)),
+    el("div", { className: "tiles" },
+      tile("Date of loss", claim.loss_date), tile("Repair estimate", money(claim.estimated_repair_cost)),
+      tile("Vehicle value", money(claim.vehicle_acv)), tile("Deductible", money(policy.deductible)),
+      tile("Injury claimed", yes(claim.bodily_injury_claimed)))];
+  if (me.role === "adjuster" && (!draft || (draft.status === "DRAFT" &&
+      draft.adjudication.decided_by === "DETERMINISTIC_FALLBACK" &&
+      // The screen gives the same answer every time, so there is nothing to retry.
+      !draft.adjudication.decision_reason.includes("input screen flagged")))) {
+    const run = el("button", { className: "primary" }, draft ? "Try again" : "Draft a first decision");
+    run.onclick = () => guard(run, async () => {
+      say("Reviewing the claim. This can take 30 seconds or more.");
+      await api("POST", `/claims/${id}/adjudicate`);
+      say("");
+      await loadClaims();
+      await openClaim(id);
+    });
+    view.push(el("p", null, run));
+  }
+  if (draft) view.push(decision(id, draft));
+  view.push(
+    card(`Policy ${policy.policy_id}`, table([
+      ["Status", policy.status], ["Cover period", `${policy.effective_date} to ${policy.expiration_date}`],
+      ["Collision limit", money(policy.collision_limit)], ["Comprehensive limit", money(policy.comprehensive_limit)],
+      ["Bodily injury limit", money(policy.bodily_injury_limit)],
+      ["Excluded drivers", policy.excluded_drivers.join(", ") || "None"],
+      ["Rideshare endorsement", yes(policy.commercial_rideshare_endorsement)]])),
+    card("Claim file", ...data.documents.map(d => el("div", { className: "card doc" },
+      el("strong", null, DOCS[d.doc_type] || d.doc_type), " ", el("span", { className: "chip" }, d.doc_id),
+      el("p", null, d.text)))));
+  // The user may have opened another claim while this one loaded.
+  if (current === id) $("claim").replaceChildren(...view);
+}
+
+$("signin").reset();  // a reloaded page starts with empty boxes
+if (!CONFIG) { $("password-fields").hidden = true; $("token").hidden = false; }  // local run: make_token.py
+$("signin").onsubmit = event => {
+  event.preventDefault();
+  guard(event.submitter, async () => {
+    say("Signing in");
+    token = CONFIG ? await cognitoSignIn($("username").value.trim(), $("password").value) : $("token").value.trim();
+    $("password").value = ""; $("token").value = "";  // never left on screen, also when sign-in fails
+    try { await loadClaims(); }
+    catch (e) { throw e.message.startsWith("401") ? new Error("Sign-in not accepted. The token may be old or expired.") : e; }
+    $("signin").hidden = true; $("app").hidden = false; $("signout").hidden = false;
+    say("");
+  });
+};
+$("filter").oninput = showQueue;
+$("signout").onclick = () => {
+  token = me = current = null;
+  $("who").textContent = ""; $("filter").value = ""; $("claims").replaceChildren();
+  $("claim").replaceChildren(el("div", { className: "card muted" }, "Choose a claim from the queue."));
+  $("app").hidden = true; $("signout").hidden = true; $("signin").hidden = false; say("");
+};
+</script>
+</body>
+</html>

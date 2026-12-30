@@ -29,7 +29,7 @@ Needs Python 3.12 or later.
 python3 -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
 (cd "Milestone Week 2" && python3 test_contracts.py && python3 test_grounding.py)
-(cd "Milestone Week 3" && python3 test_retrieval.py && python3 test_pipeline.py && python3 test_gate.py)
+(cd "Milestone Week 3" && python3 test_retrieval.py && python3 test_pipeline.py && python3 test_gate.py && python3 test_trace.py)
 (cd "Milestone Week 4" && python3 test_access.py)
 ```
 
@@ -53,8 +53,12 @@ curl -H "Authorization: Bearer $(python3 make_token.py token ADJ-101)" localhost
 
 `CLAIMSENSE_JUDGE=off` keeps the model out, so nothing is charged. Without it, and with a provider key set, `adjudicate` calls the model.
 
+The adjuster page is at `http://localhost:8000/`. Locally it asks for a token from `make_token.py`; on AWS it asks for a user ID and password.
+
 | Route | What it does |
 |---|---|
+| `GET /` | The adjuster page: no token, no claim data |
+| `GET /claims` | The claim IDs you may open, with any draft status |
 | `GET /claims/{id}` | Claim, policy, documents and the current draft |
 | `POST /claims/{id}/adjudicate` | Run the pipeline and store a draft |
 | `POST /claims/{id}/confirm` | The adjuster accepts or overrides |
@@ -65,10 +69,23 @@ curl -H "Authorization: Bearer $(python3 make_token.py token ADJ-101)" localhost
 With an AWS CLI profile named `claimsense`, and Podman running:
 
 ```bash
-./deploy/deploy.sh                                                              # model off, no API key uploaded
+./deploy/deploy.sh                                                              # model off, no API key needed
+python3 deploy/set_password.py ADJ-101                                          # a password for the page, printed once
 python3 deploy/two_user_test_aws.py --out evidence/m4-two-user-access-aws.md    # needs requirements.txt installed
-./deploy/teardown.sh                                                            # removes everything deploy.sh made
+./deploy/teardown.sh                                                            # removes everything, and the model key secret
 ```
+
+`deploy.sh` prints the function URL; open it in a browser.
+
+To switch the model on (ADR-016), first create the secret with a separate, low-limit Anthropic key. This keeps the key out of your shell history:
+
+```bash
+read -rs KEY && AWS_PROFILE=claimsense aws secretsmanager create-secret --region us-east-1 \
+  --name claimsense/anthropic-key --secret-string file://<(printf %s "$KEY"); unset KEY
+MODEL=on ./deploy/deploy.sh
+```
+
+With the model on, each new adjudication is charged to that key.
 
 ## Run in a container (Podman)
 

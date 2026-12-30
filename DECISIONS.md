@@ -140,3 +140,24 @@
 - Limits: the 16.7 s was measured in CI, not on the deployed system. The default pipeline timeout is still 15 s; the deployment must set `CLAIMSENSE_TIMEOUT` higher.
 - Discarded alternatives:
   - Keep 15 seconds and optimise first: it would hold up the remaining Milestone 5 work.
+
+## ADR-015: The adjuster page is served by the same service, without a token
+
+- Date: 2026-12-29
+- Status: Accepted
+- Context: The final submission needs a frontend URL, and a browser cannot send a token before the user has signed in.
+- Decision: `GET /` returns one fixed HTML file through the same gate, with an audit record (`LOAD_PAGE`, anonymous). It holds no claim data. Every other request still needs a token, including the new `GET /claims`, which returns only the claim IDs the caller may open and their draft status. The page signs in to Cognito directly and puts claim text on screen as text, never as HTML. This amends ADR-010.
+- Discarded alternatives:
+  - Host the page separately (S3 or CloudFront): a second deployment, cross-origin rules and more lab permissions, for one file.
+  - Keep every path behind a token: the page could not be opened in a browser.
+
+## ADR-016: The model is switched on in Lambda with a separate key from Secrets Manager
+
+- Date: 2026-12-29
+- Status: Accepted
+- Context: The frontend must show model decisions, and ADR-011 kept provider keys out of the shared lab account.
+- Decision: `MODEL=on ./deploy/deploy.sh` turns the model on. The function reads the key from the secret `claimsense/anthropic-key` at start; the key is not in the function's settings, the image or the deploy script. Use a key made for this deployment with a low spending limit. Teardown deletes the secret. The pipeline timeout is 45 s (above the provisional 30 s p95 target of ADR-014, so slow claims are not cut off) and the function timeout stays 60 s. The default without `MODEL=on` is still off. This amends ADR-011.
+- Limits: others with access to the lab account could read the secret, so the spending limit is what bounds the loss. Anyone given a test password can spend on the key.
+- Discarded alternatives:
+  - The key as a Lambda environment variable: visible to anyone who can view the function.
+  - Bedrock: not usable in this lab account.

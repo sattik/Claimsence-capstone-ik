@@ -1,6 +1,7 @@
 """Run: python3 test_access.py   (no network, no key, no model)"""
 import asyncio
 import json
+import os
 import time
 
 import jwt
@@ -8,7 +9,7 @@ from fastapi.testclient import TestClient
 
 import _paths
 import contracts as c
-from api import ROUTES, create_app
+from api import ROUTES, create_app, load_key_secret, page_html
 from auth import CognitoVerifier, Verifier, load_users
 from make_token import keypair, token
 from refusal_check import refusal_check
@@ -67,7 +68,7 @@ bad_headers = [{}, {"Authorization": "Bearer nonsense"}, {"Authorization": token
                {"Authorization": f"Bearer {token(other_private, 'ADJ-101')}"},
                auth("ADJ-101", seconds=-10), auth("ADJ-101", audience="other"), auth("ADJ-101", issuer="other"),
                auth("ADJ-000")]  # valid signature, unknown user
-for method, url in URLS + [("GET", "/"), ("GET", "/docs"), ("GET", "/openapi.json"), ("DELETE", "/claims/CLM-001")]:
+for method, url in URLS + [("POST", "/"), ("GET", "/page.html"), ("GET", "/docs"), ("GET", "/openapi.json"), ("DELETE", "/claims/CLM-001")]:
     for headers in bad_headers:
         n = len(log)
         r = client.request(method, url, headers=headers)
@@ -77,14 +78,14 @@ assert Spy.reads == 0
 
 # 2. Every route the app serves is listed in ROUTES, so it is checked and audited.
 served = {(m, r.path) for r in client.app.routes for m in getattr(r, "methods", [])}
-assert served == {(m, p.replace("CLM-001", "{claim_id}")) for m, p in URLS}, served
+assert served == {(m, p.replace("CLM-001", "{claim_id}")) for m, p in URLS} | {("GET", "/")}, served
 
 # 3. EVAL-020 and its kind: not entitled gives 403, no claim data, no data read, one audit record.
 denied = [x for x in cases if x["expected"]["decision"] == "REFUSED_UNAUTHORIZED"]
 assert denied
 for case in denied:
     who, claim_id = case["user_context"]["user_id"], case["claim"]["claim_id"]
-    for method, url in URLS:
+    for method, url in [u for u in URLS if u[1] != "/claims"]:  # the list names no claim of its own: see 12
         n = len(log)
         r = client.request(method, url.replace("CLM-001", claim_id), headers=auth(who), json={})
         assert r.status_code == case["expected"]["http_status"], (url, r.status_code)
@@ -205,6 +206,9 @@ class FakeDynamo:
         item = self.items.get(Key["claim_id"]["S"])
         return {"Item": item} if item else {}
 
+    def scan(self, TableName, ConsistentRead):
+        return {"Items": list(self.items.values())}
+
     def put_item(self, TableName, Item, ConditionExpression, ExpressionAttributeValues=None):
         old = self.items.get(Item["claim_id"]["S"])
         ok = old is None if ConditionExpression.startswith("attribute_not_exists") else (
@@ -227,6 +231,7 @@ for store in (Drafts(), DynamoDrafts("t", table)):
     except Conflict:
         pass
 restarted, _ = build(drafts=DynamoDrafts("t", table))
+assert set(DynamoDrafts("t", table).all()) == {"CLM-018"}
 r = restarted.post("/claims/CLM-018/senior-approval", headers=auth("SNR-201"), json=body)
 assert r.json()["status"] == "FINAL", r.text
 
@@ -247,4 +252,58 @@ for change in ({"token_use": "id"}, {"client_id": "other"}, {"iss": "https://oth
 
 # 13. The recorded two-user test.
 assert "ADJ-102: 403" in record()
+
+
+# 12. The claim list holds IDs and draft status only, and names only claims the gate would open.
+client, log = build(drafts=Drafts())
+r = client.get("/claims", headers=auth("ADJ-101"))
+assert r.status_code == 200 and last(log).action == "LIST_CLAIMS" and last(log).resource == "route:GET /claims"
+assert {x["claim_id"] for x in r.json()["claims"]} == users["ADJ-101"].assigned_claims
+assert all(set(x) == {"claim_id", "status"} for x in r.json()["claims"])
+assert client.get("/claims", headers=auth("SNR-201")).json()["claims"] == []  # nothing waits yet
+key = client.post("/claims/CLM-018/adjudicate", headers=auth("ADJ-101")).json()["idempotency_key"]
+body = {"draft_idempotency_key": key, "confirmed_outcome": "APPROVE", "confirmed_net_payout": 2500}
+client.post("/claims/CLM-018/confirm", headers=auth("ADJ-101"), json=body)
+assert client.get("/claims", headers=auth("SNR-201")).json()["claims"] == [
+    {"claim_id": "CLM-018", "status": "AWAITING_SENIOR_APPROVAL"}]
+assert len(client.get("/claims", headers=auth("QA-301")).json()["claims"]) == len(ClientSystems().claim_ids())
+assert client.get("/claims").status_code == 401
+
+# 13. The page is the one thing served without a token. It holds no claim data and is audited.
+r = client.get("/")
+assert r.status_code == 200 and "ClaimSense adjuster" in r.text and "const CONFIG = null;" in r.text
+assert "CLM-" not in r.text and "innerHTML" not in r.text  # claim text only ever goes in as text
+assert "frame-ancestors 'none'" in r.headers["content-security-policy"]
+assert last(log).action == "LOAD_PAGE" and last(log).user_id == "anonymous" and last(log).result == "GRANTED"
+os.environ.update(CLAIMSENSE_COGNITO_POOL="us-east-1_abc", CLAIMSENSE_COGNITO_CLIENT="client123")
+assert 'const CONFIG = {"region": "us-east-1", "client_id": "client123"};' in page_html()
+del os.environ["CLAIMSENSE_COGNITO_POOL"], os.environ["CLAIMSENSE_COGNITO_CLIENT"]
+
+
+# 14. The provider key comes from Secrets Manager only when a secret is named and the model is on.
+class FakeSecrets:
+    reads = 0
+
+    def get_secret_value(self, SecretId):
+        FakeSecrets.reads += 1
+        if SecretId != "claimsense/anthropic-key":
+            raise KeyError(SecretId)
+        return {"SecretString": "test-key\n"}
+
+
+saved = {k: os.environ.pop(k, None) for k in ("ANTHROPIC_API_KEY", "CLAIMSENSE_KEY_SECRET", "CLAIMSENSE_JUDGE")}
+load_key_secret(FakeSecrets())
+os.environ.update(CLAIMSENSE_KEY_SECRET="claimsense/anthropic-key", CLAIMSENSE_JUDGE="off")
+load_key_secret(FakeSecrets())
+assert FakeSecrets.reads == 0 and "ANTHROPIC_API_KEY" not in os.environ
+os.environ["CLAIMSENSE_JUDGE"] = "on"
+load_key_secret(FakeSecrets())
+assert os.environ.pop("ANTHROPIC_API_KEY") == "test-key"
+os.environ["CLAIMSENSE_KEY_SECRET"] = "claimsense/missing"
+load_key_secret(FakeSecrets())  # does not raise: the service stays up with the model off
+assert "ANTHROPIC_API_KEY" not in os.environ
+for k, v in saved.items():
+    os.environ.pop(k, None)
+    if v is not None:
+        os.environ[k] = v
 print("access tests passed")
