@@ -33,11 +33,11 @@ fields @timestamp, user_id, action, resource, result, reason
 
 ![Claims queue](screenshots/m5-9-claims-queue.png)
 
-**Lambda function:** `claimsense` with its function URL, running the image tagged `6cae2fe` on arm64. The account number is blacked out.
+**Lambda function:** `claimsense` with its function URL, running the image tagged `0a0d51d` on arm64. Later commits, including the one tagged `final`, change only documents and screenshots, so the application code is the same.
 
 ![Lambda function](screenshots/m5-10-lambda.png)
 
-**Container registry:** the `claimsense` repository with its images tagged by commit: `6cae2fe` (running) and `c2f564a` (the earlier one, available for rollback).
+**Container registry:** the `claimsense` repository with its images tagged by commit: `0a0d51d` (running), and `6cae2fe` and `c2f564a` (earlier ones, available for rollback).
 
 ![Container registry](screenshots/m5-11-ecr.png)
 

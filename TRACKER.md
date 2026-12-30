@@ -16,7 +16,7 @@ Last updated: 2026-12-29
 | Milestone 5: Evaluation and handover | 5 | 6 |
 | Submission 2: Final | 0 | 6 |
 
-**Next up:** give the presentation (M5.5), retake the console screenshots (S2.6), then the final gate run and the `final` tag. The AWS deployment is up with the model on; `./deploy/teardown.sh` removes it.
+**Next up:** give the presentation (M5.5), then the final gate run and the `final` tag. The AWS deployment is up with the model on; `./deploy/teardown.sh` removes it.
 
 **Live gate:** ask before any run; pull requests that do not need it carry `[skip ci]` in the title.
 
