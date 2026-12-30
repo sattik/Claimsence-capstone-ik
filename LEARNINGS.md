@@ -362,6 +362,17 @@ Runs 1 to 5 used 21 cases; run 6 used 22 after EVAL-023 was added. Both exclude 
 
 ---
 
+## L23. With the model on, a cold start took 36 seconds
+
+**Symptom.** The first request after deploying with the model on took 36.6 s.
+**Evidence.** `INIT_REPORT Init Duration: 9999.25 ms ... Status: timeout`, then `app is not ready after 26000ms`. With the model off, cold starts were 2 to 3 s.
+**Cause.** Loading the model libraries at startup takes longer than Lambda's 10 second startup window at 1,024 MB, so loading started again inside the first request.
+**Change.** Function memory raised to 2,048 MB, which also raises the CPU share (`deploy/deploy.sh`).
+**Result.** One cold page load took 6.7 s, with `Init Duration: 6277.71 ms`. **Still open for a new image:** the first load after deploying different code took 37 s, with the same `Status: timeout`; later cold starts of that image and of the rolled-back one took about 8 s.
+**Lesson.** Time a cold start on the real platform; the same image was ready in about 2 s on a laptop.
+
+---
+
 ## Template
 
 ```

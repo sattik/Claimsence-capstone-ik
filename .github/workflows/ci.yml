@@ -37,7 +37,9 @@ jobs:
           python test_trace.py
       - name: Access control and audit tests
         working-directory: Milestone Week 4
-        run: python test_access.py
+        run: |
+          python test_access.py
+          python test_telemetry.py
       - name: Build the image
         run: docker build -t claimsense:ci .
 

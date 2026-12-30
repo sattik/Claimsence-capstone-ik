@@ -13,5 +13,7 @@ POOL=$(pool_id)
 [ "$POOL" != "None" ] && gone "user pool" aws cognito-idp delete-user-pool --user-pool-id "$POOL"
 gone "table" aws dynamodb delete-table --table-name $TABLE
 gone "model key secret" aws secretsmanager delete-secret --secret-id $SECRET --force-delete-without-recovery
+gone "alarm" aws cloudwatch delete-alarms --alarm-names $NAME-failures
+gone "dashboard" aws cloudwatch delete-dashboards --dashboard-names $NAME
 gone "log group" aws logs delete-log-group --log-group-name $LOG_GROUP
 gone "image repository" aws ecr delete-repository --repository-name $NAME --force

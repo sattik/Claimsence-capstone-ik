@@ -23,6 +23,8 @@ podman build -q --platform linux/arm64 -t claimsense:dev . >/dev/null
 podman build -q --platform linux/arm64 -t claimsense:lambda -f deploy/Dockerfile.lambda . >/dev/null
 aws ecr get-login-password | podman login --username AWS --password-stdin "$REGISTRY" >/dev/null
 TAG=$(git rev-parse --short HEAD)
+# Uncommitted work gets its own tag, so it never replaces the image of a commit you may roll back to.
+[ -z "$(git status --porcelain)" ] || TAG="$TAG-dirty-$(date +%H%M%S)"
 IMAGE="$REGISTRY/$NAME:$TAG"
 podman push -q --format v2s2 claimsense:lambda "docker://$IMAGE"   # Lambda rejects OCI manifests
 
@@ -66,16 +68,17 @@ aws iam put-role-policy --role-name $ROLE --policy-name $NAME --policy-document 
   {\"Effect\":\"Allow\",\"Action\":[\"logs:CreateLogStream\",\"logs:PutLogEvents\"],\"Resource\":\"arn:aws:logs:$AWS_REGION:$ACCOUNT:log-group:$LOG_GROUP:*\"}$SECRET_STATEMENT]}"
 
 echo "== function"
+MEMORY=2048   # also sets the CPU share: at 1024 MB loading the model libraries took over 30 s (LEARNINGS L23)
 ENVIRONMENT="Variables={CLAIMSENSE_JUDGE=$MODEL,CLAIMSENSE_TIMEOUT=45,CLAIMSENSE_KEY_SECRET=$SECRET,LITELLM_LOCAL_MODEL_COST_MAP=True,CLAIMSENSE_COGNITO_POOL=$POOL,CLAIMSENSE_COGNITO_CLIENT=$CLIENT,CLAIMSENSE_DRAFTS_TABLE=$TABLE}"
 if aws lambda get-function --function-name $NAME >/dev/null 2>&1; then
   aws lambda update-function-code --function-name $NAME --image-uri "$IMAGE" >/dev/null
   aws lambda wait function-updated --function-name $NAME
-  aws lambda update-function-configuration --function-name $NAME --environment "$ENVIRONMENT" >/dev/null
+  aws lambda update-function-configuration --function-name $NAME --memory-size $MEMORY --environment "$ENVIRONMENT" >/dev/null
   aws lambda wait function-updated --function-name $NAME
 else
   for attempt in 1 2 3 4 5 6; do   # a new role takes a few seconds to be usable
     aws lambda create-function --function-name $NAME --package-type Image --code ImageUri="$IMAGE" \
-      --role "arn:aws:iam::$ACCOUNT:role/$ROLE" --architectures arm64 --memory-size 1024 --timeout 60 \
+      --role "arn:aws:iam::$ACCOUNT:role/$ROLE" --architectures arm64 --memory-size $MEMORY --timeout 60 \
       --environment "$ENVIRONMENT" --tags project=$NAME >/dev/null && break
     [ $attempt = 6 ] && exit 1
     sleep 10
@@ -90,5 +93,13 @@ aws lambda add-permission --function-name $NAME --statement-id url --action lamb
   --principal '*' --function-url-auth-type NONE >/dev/null 2>&1 || true
 aws lambda add-permission --function-name $NAME --statement-id url-invoke --action lambda:InvokeFunction \
   --principal '*' --invoked-via-function-url >/dev/null 2>&1 || true
+
+echo "== dashboard and alarm"
+# The lab account may not allow CloudWatch writes; the service is deployed either way, so say so and go on.
+aws cloudwatch put-dashboard --dashboard-name $NAME \
+  --dashboard-body "$(python3 deploy/monitoring.py dashboard | sed "s/:ACCOUNT:/:$ACCOUNT:/")" >/dev/null ||
+  echo "  WARNING: no dashboard (see the error above)"
+aws cloudwatch put-metric-alarm --cli-input-json "$(python3 deploy/monitoring.py alarm)" ||
+  echo "  WARNING: no alarm (see the error above)"
 
 echo "deployed $TAG, model $MODEL: $(aws lambda get-function-url-config --function-name $NAME --query FunctionUrl --output text)"

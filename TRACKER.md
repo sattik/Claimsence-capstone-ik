@@ -13,10 +13,10 @@ Last updated: 2026-12-29
 | Submission 1: Checkpoint | 1 | 4 |
 | Milestone 3: Production agents | 5 | 5 |
 | Milestone 4: Integration and access control | 5 | 5 |
-| Milestone 5: Evaluation and handover | 1 | 6 |
+| Milestone 5: Evaluation and handover | 3 | 6 |
 | Submission 2: Final | 0 | 6 |
 
-**Next up:** Milestone 5, part 2: the model on in Lambda and an adjuster frontend. The AWS deployment is temporary: `./deploy/deploy.sh` brings it up, `./deploy/teardown.sh` removes it.
+**Next up:** Milestone 5, part 4: runbook, handover pack, presentation. The AWS deployment is up with the model on; `./deploy/teardown.sh` removes it.
 
 **Live gate:** ask before any run; pull requests that do not need it carry `[skip ci]` in the title.
 
@@ -78,8 +78,8 @@ Last updated: 2026-12-29
 ## Milestone 5: Evaluation, observability and handover (Week 5)
 
 - [x] M5.1 150 evaluation cases with adversarial families; gate passes with model required (ADR-012; live on `main` 2026-12-29, [run](https://github.com/sattik/Claimsence-capstone-ik/actions/runs/52639528090): 148/150; fraud recall 23/23 with 0 false positives of 122; prompt injection 14/15; total loss and injury 27/28; other families all passed; held out 30/31. Both misses went to manual review: EVAL-091, held out, clause POL-BI-7.1 not retrieved; EVAL-125, the case states no cause of loss)
-- [ ] M5.2 Dashboard (error rate, call volume, p95 latency) and one alarm
-- [ ] M5.3 Incident drill and one-page report with time to recovery
+- [x] M5.2 Dashboard (error rate, call volume, p95 latency) and one alarm (ADR-017; `deploy/monitoring.py`; created on AWS 2026-12-29 and the alarm seen to fire. Dashboard and alarm screenshots in `evidence/`)
+- [x] M5.3 Incident drill and one-page report with time to recovery (`evidence/m5-incident-drill.md`: 3 min 46 s from alarm to verified recovery)
 - [ ] M5.4 Runbook: add user, roll back, escalate a claim manually, update policy corpus
 - [ ] M5.5 Client presentation with live demo
 - [ ] M5.6 Handover pack

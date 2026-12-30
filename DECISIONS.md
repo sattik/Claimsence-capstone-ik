@@ -161,3 +161,15 @@
 - Discarded alternatives:
   - The key as a Lambda environment variable: visible to anyone who can view the function.
   - Bedrock: not usable in this lab account.
+
+## ADR-017: Metrics come from one log line per request, and one alarm on failures
+
+- Date: 2026-12-29
+- Status: Accepted
+- Context: Milestone 5 needs error rate, call volume and p95 latency on a dashboard, one alarm and an incident drill. Traffic is a few requests at a time.
+- Decision: The service writes one line per request in CloudWatch embedded metric format, so CloudWatch builds the metrics from the logs with no extra permission. The line holds no claim text: a fallback's reason is reduced to a category. The one alarm fires on two or more failures in 5 minutes, where a failure is a server error, a model step that did not work or a crashed function. A claim sent to manual review on purpose (flagged file, model switched off) is not a failure. Rollback puts an earlier image, tagged by commit, back on the function.
+- Limits: a count, not a rate, so under heavy traffic the threshold would need raising. A model that answers but decides badly raises no failure; the evaluation gate is the guard for that. The alarm notifies nobody: it is watched in the console.
+- Discarded alternatives:
+  - Publish metrics through the CloudWatch API: an extra permission and a call on every request.
+  - Alarm on error rate: with a few requests, one error reads as a large percentage.
+  - Alarm on the fallback rate: flagged files would set it off.
