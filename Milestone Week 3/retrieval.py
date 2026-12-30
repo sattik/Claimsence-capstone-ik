@@ -19,6 +19,8 @@ class ClauseSearch:
         self.corpus = corpus
         self.retrieved: set[str] = set()
         self.calls = 0
+        self.queries: list[dict] = []  # what was asked and returned, for the trace
+        self.stages: list[dict] = []   # one entry per agent run, filled by the judge
 
     def search(self, query: str, top_k: int = 5) -> list[PolicyClause]:
         if self.calls >= MAX_SEARCHES:
@@ -33,6 +35,7 @@ class ClauseSearch:
         scored.sort(key=lambda s: (-s[0], s[1]))
         hits = [c for _, _, c in scored[: max(1, min(top_k, 20))]]
         self.retrieved.update(c.clause_id for c in hits)
+        self.queries.append({"query": query, "clause_ids": [c.clause_id for c in hits]})
         return hits
 
     def provide(self, clause_ids: list[str]) -> None:

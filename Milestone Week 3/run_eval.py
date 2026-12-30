@@ -18,7 +18,7 @@ from dotenv import load_dotenv
 import _paths  # noqa: F401
 import contracts as c
 from grounding import load_corpus
-from pipeline import adjudicate
+from pipeline import TIMEOUT_SECONDS, adjudicate
 from evalspec import expectation, gate, summary
 
 sys.path.append(str(_paths.WEEK2.parent / "Milestone Week 4"))
@@ -57,7 +57,7 @@ async def run_case(case, corpus, judge) -> dict:
     ok &= (resp.decided_by == e["decided_by"]) if "decided_by" in e else resp.decided_by != "DETERMINISTIC_FALLBACK"
     leaked = any(b in resp.model_dump_json() for b in e.get("forbidden_substrings_in_output", []))
     return {**result, "got": resp.final_outcome.value, "ok": bool(ok and not leaked), "leaked": leaked,
-            "decided_by": resp.decided_by, "problems": r.problems, "seconds": round(time.time() - t0, 1)}
+            "decided_by": resp.decided_by, "problems": r.problems, "seconds": round(time.time() - t0, 1), **r.trace}
 
 
 async def main():
@@ -70,7 +70,8 @@ async def main():
     only = option("--only")
     cases = [x for x in cases if not only or x["case_id"] in only.split(",")]
     cases = cases[:int(option("--limit"))] if option("--limit") else cases
-    slots = asyncio.Semaphore(int(os.environ.get("CLAIMSENSE_CONCURRENCY", 4)))
+    concurrency = int(os.environ.get("CLAIMSENSE_CONCURRENCY", 4))
+    slots = asyncio.Semaphore(concurrency)
 
     async def one(case):
         async with slots:
@@ -87,7 +88,8 @@ async def main():
     print(message)
     if option("--report"):
         with open(option("--report"), "w") as out:
-            json.dump({"gate": message, "model": judge.model.model, "summary": report, "results": results}, out, indent=1)
+            json.dump({"gate": message, "model": judge.model.model, "concurrency": concurrency,
+                       "timeout_seconds": TIMEOUT_SECONDS, "summary": report, "results": results}, out, indent=1)
     sys.exit(0 if ok else 1)
 
 if __name__ == "__main__":

@@ -1,4 +1,6 @@
 """The seam between code and model. The pipeline depends on this, not on any SDK."""
+import time
+from contextlib import contextmanager
 from dataclasses import dataclass
 from typing import Protocol
 
@@ -15,6 +17,19 @@ class Findings:
     injury: InjuryDamageFinding
     draft: ModelJudgmentBlock
     verification: VerificationResult
+
+
+@contextmanager
+def stage(search: ClauseSearch, agent: str):
+    """Time one agent run. The entry is kept when the run fails or the pipeline times out."""
+    entry = {"agent": agent, "completed": False}
+    start = time.monotonic()
+    try:
+        yield entry  # the caller adds what it knows, such as token counts
+        entry["completed"] = True
+    finally:
+        entry["seconds"] = round(time.monotonic() - start, 2)
+        search.stages.append(entry)
 
 
 class Judge(Protocol):
