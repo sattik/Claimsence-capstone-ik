@@ -18,6 +18,10 @@ A claims adjudication co-pilot for a motor insurer: it drafts a first decision w
 | Citation checks | [grounding.py](Milestone%20Week%202/grounding.py) |
 | Pipeline, rules, guardrails, agents (Milestone 3) | [Milestone Week 3](Milestone%20Week%203/) |
 | Access boundary and audit (Milestone 4) | [Milestone Week 4](Milestone%20Week%204/) |
+| Operator runbook | [runbook.md](Milestone%20Week%205/runbook.md) |
+| Handover pack | [handover.md](Milestone%20Week%205/handover.md) |
+| Observation document | [observations.md](Milestone%20Week%205/observations.md) |
+| Client presentation and demonstration script | [presentation.md](Milestone%20Week%205/presentation.md) |
 | Recorded evidence | [evidence](evidence/) |
 | Evaluation cases (current) | [cases_v2.json](Milestone%20Week%202/cases_v2.json), 150 cases built by [build_cases.py](Milestone%20Week%202/build_cases.py) |
 
