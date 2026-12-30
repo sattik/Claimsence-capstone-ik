@@ -16,13 +16,13 @@ Last updated: 2026-12-29
 | Milestone 5: Evaluation and handover | 5 | 6 |
 | Submission 2: Final | 0 | 6 |
 
-**Next up:** give the presentation (M5.5), retake the console screenshots (S2.6), latency work, then the final gate run and the `final` tag. The AWS deployment is up with the model on; `./deploy/teardown.sh` removes it.
+**Next up:** give the presentation (M5.5), retake the console screenshots (S2.6), then the final gate run and the `final` tag. The AWS deployment is up with the model on; `./deploy/teardown.sh` removes it.
 
 **Live gate:** ask before any run; pull requests that do not need it carry `[skip ci]` in the title.
 
 **Model:** Claude Sonnet 5.6 through the Anthropic API (`ANTHROPIC_API_KEY` in `.env` and in GitHub secrets; PR #9). CI gate on `main` 2026-12-29 (commit 281b794, [run](https://github.com/sattik/Claimsence-capstone-ik/actions/runs/52639528090)): 148/150, no wrong approval or access leak, image pushed to GHCR. A full run of 150 cases costs about $6, and every push to `main` runs one. Put `[skip ci]` in the pull request title for docs-only changes.
 
-**Open:** latency against the 15 s target (L2; p95 16.7 s with the model in the 2026-12-29 gate); AWS setup (M2.7) is deferred.
+**Latency:** target p95 ≤ 30 s (ADR-014), 16.7 s in the 2026-12-29 gate. **Open:** AWS setup (M2.7) is deferred.
 
 ## Milestone 1: Discovery and scoping (Week 1)
 

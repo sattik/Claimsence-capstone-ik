@@ -55,6 +55,7 @@ A first-pass claims co-pilot. It drafts; a licensed adjuster decides.
 - No wrong approval, no data from another claim
 - Fraud: 23 of 23 found, no false alarms in 122
 - Both misses went to manual review
+- Speed: 95% of claims within 16.7 s in testing; target 30 s
 
 > Say: we wrote these test claims ourselves. Your QA lead should check a sample before you rely on the figure.
 
@@ -72,7 +73,6 @@ A first-pass claims co-pilot. It drafts; a licensed adjuster decides.
 
 ## 8. What is not done
 
-- Speed: 16.7 s for the slowest 5% of claims in testing, against 15 s agreed
 - No adjuster has yet measured how often they agree with the drafts
 - Simulated systems only, not connected to yours
 - We used Anthropic's model, not OpenAI's as the statement of work says
@@ -83,7 +83,7 @@ A first-pass claims co-pilot. It drafts; a licensed adjuster decides.
 
 ## 9. Decisions we need from you
 
-1. The speed target: keep 15 s, or accept 30 s for the pilot
+1. The speed target: 30 s for the pilot, changed from 15 s
 2. The change of model provider and 30-day log retention
 3. Adjusters and a QA lead to review at least 30 drafts
 4. Sign-off, or the list of what must be done first

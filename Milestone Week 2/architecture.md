@@ -201,7 +201,7 @@ A part is an agent only if it has to interpret language or choose its next step 
 | Input | Schema and size limits; injection screening; document text treated as data |
 | Tool | Search limited to policy wording, at most 3 calls; no client system tools |
 | Output | Typed schema; cited IDs were retrieved; verifier confirms support; no other claim IDs; never approve on failure |
-| Runtime | Timeout inside the 15-second target; turn and cost caps; switch to turn the model off |
+| Runtime | Timeout of 45 seconds, above the 30-second p95 target; turn and cost caps; switch to turn the model off |
 | Human | Adjuster confirms everything; approvals over $2,000 need a second, senior adjuster |
 
 Injection screening can miss things. The real protection is that code owns access, dates, money and approvals.
@@ -223,7 +223,7 @@ The clause wording is in `policy_clauses.json`. Any failure sends the claim to `
 
 | Metric | Proposed warning level |
 |---|---|
-| p95 latency per claim (the M5 alarm) | Over 15 s for 5 minutes |
+| p95 latency per claim | Over 30 s |
 | Error rate | Over 5% in 5 minutes |
 | Call volume | Dashboard only |
 | Manual review rate | Over 10% in a day |

@@ -15,7 +15,7 @@ from judge import Judge
 from retrieval import ClauseSearch
 
 log = logging.getLogger("claimsense.pipeline")
-TIMEOUT_SECONDS = float(os.environ.get("CLAIMSENSE_TIMEOUT", 15.0))  # architecture: inside the 15 s target
+TIMEOUT_SECONDS = float(os.environ.get("CLAIMSENSE_TIMEOUT", 45.0))  # above the 30 s p95 target (ADR-014)
 O = DecisionOutcome
 
 

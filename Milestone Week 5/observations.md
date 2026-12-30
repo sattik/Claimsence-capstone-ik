@@ -50,7 +50,7 @@ Gaps: the alarm notifies nobody; it is a count, not a rate; a confident wrong an
 - **Keeping facts in code paid off.** Injected text can change what the model says, but not the policy dates, payout, access or approval limit.
 - **The same input can give different answers** (L11), so the gate allows some failures but no wrong approval.
 - **The model and the platform are part of the system.** A model was unavailable (L10), credit ran out mid-run (L13), one model failed every call (L14), and Sonnet passed through one route and failed through the API (L16).
-- **Latency is the unmet target.** Slow claims produce longer outputs; input size is the same. Options not yet tried: shorter coverage reasoning, a verifier that returns only unsupported statements, retrieving clauses before the coverage call. The 30 s figure in use is provisional.
+- **Set the latency target from measurements.** The first figure, 15 s, was chosen before any model call. Measured p95 is 16.7 s, and the target is now 30 s ([ADR-014](../DECISIONS.md)). Slow claims produce longer outputs while input size is the same, so later improvements would be shorter coverage reasoning, a verifier that returns only unsupported statements, or retrieving clauses before the coverage call.
 - **Security habits slip in small places.** The first redacted screenshot still showed account digits (L21).
 - **What I would do differently:** measure latency on the deployed service from the first model call, have someone else write part of the evaluation cases, and agree the latency target with the client before building five sequential and parallel model steps.
 

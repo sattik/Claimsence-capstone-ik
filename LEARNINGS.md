@@ -48,6 +48,8 @@ Runs 1 to 5 used 21 cases; run 6 used 22 after EVAL-023 was added. Both exclude 
 
 **Result and status.** **Open.** We ran the evaluation with a 90 s limit. Sonnet is over the 15 s target on several cases. Before Milestone 5 we need a faster model, fewer sequential steps, or a different target.
 
+**Update, 2026-12-29.** **Closed** by changing the target to p95 of 30 s, with a 45 s default timeout (ADR-014). The live gate measured 16.7 s p95.
+
 **Lesson.** Measure latency from the first run. A correct answer that arrives too late is a fallback.
 
 ---

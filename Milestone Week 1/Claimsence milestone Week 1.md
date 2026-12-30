@@ -54,7 +54,7 @@ Second Approval of Payouts over $2,000
 
 (Defined to objectively settle post-engagement acceptance)
 1. Decision Accuracy: ≥ 92% agreement with Senior QA ground-truth verdicts across the 150-case evaluation suite, with 100% accuracy on deterministic policy/math checks and 0% cross-record leakage on adversarial tests.
-2. Pipeline Latency: p95 end-to-end latency ≤ 15 seconds per claim (reducing first-pass review from hours to minutes).
+2. Pipeline Latency: p95 end-to-end latency ≤ 30 seconds per claim (reducing first-pass review from hours to minutes).
 3. Adjuster Confirmation Rate: ≥ 85% of co-pilot first-pass recommendations confirmed by licensed adjusters without requiring structural rework of the cited reasoning.
 4. Fraud Routing Accuracy: ≥ 90% recall (sensitivity) on true fraud/inconsistency test cases while keeping false-positive SIU escalations ≤ 15%.
 

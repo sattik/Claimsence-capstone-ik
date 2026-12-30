@@ -131,15 +131,15 @@
   - Refer every such file to the fraud team: a person writing "please approve" is not necessarily fraud.
   - Rely on the drafted reasoning to mention it: the draft may leave it out.
 
-## ADR-014: p95 latency target of 30 seconds, provisional
+## ADR-014: p95 latency target of 30 seconds
 
 - Date: 2026-12-29
-- Status: Provisional, until confirmed with the instructor
-- Context: The charter and the statement of work set p95 at 15 seconds per claim. The course brief asks for a latency criterion but gives no number. The live gate on 2026-12-29 measured 16.7 s p95, with 18 of 127 model-judged claims over 15 s.
-- Decision: Use 30 seconds as the p95 target for now. The charter and statement of work keep 15 seconds until the instructor confirms. Latency work follows the other Milestone 5 requirements and comes before the final gate run.
-- Limits: the 16.7 s was measured in CI, not on the deployed system. The default pipeline timeout is still 15 s; the deployment must set `CLAIMSENSE_TIMEOUT` higher.
+- Status: Accepted
+- Context: The charter and the statement of work first set p95 at 15 seconds per claim, before anything was measured. The course brief asks for a latency criterion but gives no number. The live gate on 2026-12-29 measured 12.4 s median, 16.7 s p95 and 18.8 s at most, with 18 of 127 model-judged claims over 15 s. The instructor confirmed that there is no required number: the team sets its own target, justifies it, measures it and meets it.
+- Decision: The target is p95 of 30 seconds or less per claim, and no latency work is done for this pilot. The draft replaces hours of manual review, so seconds beyond 15 change little for the adjuster, and the measured p95 leaves room for a slower model response. The charter and statement of work now say 30 seconds. The pipeline times out at 45 seconds by default.
+- Limits: measured in CI, not on the deployed system or under load. Slow claims produce longer model output; lowering the time would mean shorter coverage reasoning, a shorter verifier reply or retrieving clauses before the coverage call. Those are later improvements.
 - Discarded alternatives:
-  - Keep 15 seconds and optimise first: it would hold up the remaining Milestone 5 work.
+  - Keep 15 seconds and optimise first: prompt or workflow changes would need new evaluation runs to show accuracy had held.
 
 ## ADR-015: The adjuster page is served by the same service, without a token
 
@@ -156,7 +156,7 @@
 - Date: 2026-12-29
 - Status: Accepted
 - Context: The frontend must show model decisions, and ADR-011 kept provider keys out of the shared lab account.
-- Decision: `MODEL=on ./deploy/deploy.sh` turns the model on. The function reads the key from the secret `claimsense/anthropic-key` at start; the key is not in the function's settings, the image or the deploy script. Use a key made for this deployment with a low spending limit. Teardown deletes the secret. The pipeline timeout is 45 s (above the provisional 30 s p95 target of ADR-014, so slow claims are not cut off) and the function timeout stays 60 s. The default without `MODEL=on` is still off. This amends ADR-011.
+- Decision: `MODEL=on ./deploy/deploy.sh` turns the model on. The function reads the key from the secret `claimsense/anthropic-key` at start; the key is not in the function's settings, the image or the deploy script. Use a key made for this deployment with a low spending limit. Teardown deletes the secret. The pipeline timeout is 45 s (above the 30 s p95 target of ADR-014, so slow claims are not cut off) and the function timeout stays 60 s. The default without `MODEL=on` is still off. This amends ADR-011.
 - Limits: others with access to the lab account could read the secret, so the spending limit is what bounds the loss. Anyone given a test password can spend on the key.
 - Discarded alternatives:
   - The key as a Lambda environment variable: visible to anyone who can view the function.

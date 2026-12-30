@@ -46,6 +46,6 @@ R-03
 R-04
 	Duplicate Write Side-Effects on Retry: Network timeouts cause the co-pilot to write duplicate draft decisions to the Claims Management System.	Medium	Medium	Require a deterministic idempotency_key (SHA-256 of the claim, policy and document inputs; no commit SHA or model output) on all CMS write requests, so retries and redeploys are ignored as duplicates.
 R-05
-	Model/Prompt Regression Degrading Accuracy or Latency: A prompt edit drops fraud recall or pushes p95 latency past 15s.	Medium	High	Block container image pushes in CI if evaluation metrics drop below thresholds; configure CloudWatch p95/error alarms with a documented rollback runbook (verified in Week 5 drill).
+	Model/Prompt Regression Degrading Accuracy or Latency: A prompt edit drops fraud recall or pushes p95 latency past 30s.	Medium	High	Block container image pushes in CI if evaluation metrics drop below thresholds; configure CloudWatch p95/error alarms with a documented rollback runbook (verified in Week 5 drill).
 
 

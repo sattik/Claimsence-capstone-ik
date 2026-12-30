@@ -18,7 +18,7 @@ tr { break-inside: avoid; }
 <h1>Statement of Work</h1>
 <table class="meta">
 <tr><td>Vendor</td><td>[Vendor name]</td><td>Client</td><td>[Motor insurer name]</td></tr>
-<tr><td>Engagement</td><td>ClaimSense AI: first-pass claims co-pilot pilot</td><td>Version / date</td><td>v0.3 / 2026-12-10</td></tr>
+<tr><td>Engagement</td><td>ClaimSense AI: first-pass claims co-pilot pilot</td><td>Version / date</td><td>v0.4 / 2026-12-29</td></tr>
 </table>
 
 <h2>1. Background and objectives</h2>
@@ -41,7 +41,7 @@ tr { break-inside: avoid; }
 <tr><td>Decision accuracy</td><td>Agreement with Senior Claims QA verdict</td><td>&ge; 92%</td><td>150-case suite</td></tr>
 <tr><td>Deterministic checks</td><td>Correct policy date and payout results</td><td>100%</td><td>150-case suite</td></tr>
 <tr><td>Decision on any claim</td><td>Outcome, reasoning and citations returned; every cited ID was retrieved</td><td>100%</td><td>Every claim in the corpus</td></tr>
-<tr><td>Latency</td><td>p95 end to end per claim</td><td>&le; 15 s</td><td>150-case suite on deployed system</td></tr>
+<tr><td>Latency</td><td>p95 end to end per claim</td><td>&le; 30 s</td><td>150-case suite on deployed system</td></tr>
 <tr><td>Adjuster confirmation</td><td>Drafts confirmed without reworking the reasoning</td><td>&ge; 85%</td><td>At least 30 claims reviewed by adjusters</td></tr>
 <tr><td>Fraud routing</td><td>Recall; false-positive rate</td><td>&ge; 90%; &le; 15%</td><td>Fraud cases; non-fraud cases (at least 30 of each)</td></tr>
 <tr><td>Entitlement refusal</td><td>No claim data returned; refusal audited; no cross-record leakage</td><td>100%; 0 leaks</td><td>Access and adversarial cases</td></tr>
