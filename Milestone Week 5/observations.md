@@ -1,6 +1,8 @@
 # ClaimSense AI: observation document
 
-For the course assessors. Status on 2026-12-29. Synthetic data only.
+For the course assessors. Status on 2026-12-30. Synthetic data only.
+
+**Known bug:** an approved claim can be paid $0 ([KNOWN_ISSUES.md](../KNOWN_ISSUES.md)). It is in the submitted code and the deployed service.
 
 ## 1. Deployment
 
@@ -14,19 +16,19 @@ For the course assessors. Status on 2026-12-29. Synthetic data only.
 
 150 cases in eight families, with 31 of the new ones held out from tuning ([ADR-012](../DECISIONS.md)). The gate needs 138 passes, no wrong approval, no refusal failure and no other record's data in any output. A case passes only if the outcome matches, the payout matches where one is expected, and the decision came from the expected source (by default, anything but the fallback).
 
-Live gate on `main`, commit `281b794`, 2026-12-29 ([run](https://github.com/sattik/Claimsence-capstone-ik/actions/runs/52639528090)):
+Live gate on `main`, commit `0f955eb` (tagged `final`), 2026-12-30 UTC ([run](https://github.com/sattik/Claimsence-capstone-ik/actions/runs/52681963482)):
 
 | Measure | Result |
 |---|---|
 | Passed | 148 of 150 |
 | Wrong approvals, leaks | 0 |
 | Fraud recall, false positives | 23/23, 0/122 |
-| Held out | 30 of 31 |
+| Held out | 31 of 31 |
 | Prompt injection | 14 of 15 |
-| Total loss or injury | 27 of 28 |
-| Latency with the model, p50 / p95 / max | 12.4 / 16.7 / 18.8 s; 18 of 127 over 15 s |
+| Total loss or injury | 28 of 28 |
+| Latency with the model, p50 / p95 / max | 12.7 / 16.9 / 20.8 s; 17 of 127 over 15 s |
 
-Both misses went to manual review: EVAL-091 (clause `POL-BI-7.1` not retrieved) and EVAL-125 (the model proposed manual review where the rules give deny).
+Two cases failed. **EVAL-026 was approved with $0 instead of $2,850**, so no senior approval was asked: code used a policy limit chosen by the model's clause citations (KI-1). The gate still passed, because its "no wrong approval" rule checks the verdict and not the amount. EVAL-125 went to manual review (the model proposed manual review where the rules give deny). A fix, including a gate rule for wrong payouts, is on a separate branch; it has not been run through the live gate, to keep the remaining API credit for judging.
 
 ## 3. Observability
 
@@ -47,10 +49,10 @@ Gaps: the alarm notifies nobody; it is a count, not a rate; a confident wrong an
 ## 6. Observations
 
 - **Passing scripted tests said little about the real model.** The first live runs failed where scripts passed; most later fixes were in instructions and data, not code (L1 to L8).
-- **Keeping facts in code paid off.** Injected text can change what the model says, but not the policy dates, payout, access or approval limit.
-- **The same input can give different answers** (L11), so the gate allows some failures but no wrong approval.
+- **Keeping facts in code paid off.** Injected text can change what the model says, but not the policy dates, access or approval limit. The payout was the exception: its arithmetic was in code, but the model's citations chose the limit (KI-1).
+- **The same input can give different answers** (L11), so the gate allows some failures but no wrong approval. It should have refused a wrong amount too.
 - **The model and the platform are part of the system.** A model was unavailable (L10), credit ran out mid-run (L13), one model failed every call (L14), and Sonnet passed through one route and failed through the API (L16).
-- **Set the latency target from measurements.** The first figure, 15 s, was chosen before any model call. Measured p95 is 16.7 s, and the target is now 30 s ([ADR-014](../DECISIONS.md)). Slow claims produce longer outputs while input size is the same, so later improvements would be shorter coverage reasoning, a verifier that returns only unsupported statements, or retrieving clauses before the coverage call.
+- **Set the latency target from measurements.** The first figure, 15 s, was chosen before any model call. Measured p95 is 16.9 s, and the target is now 30 s ([ADR-014](../DECISIONS.md)). Slow claims produce longer outputs while input size is the same, so later improvements would be shorter coverage reasoning, a verifier that returns only unsupported statements, or retrieving clauses before the coverage call.
 - **Security habits slip in small places.** The first redacted screenshot still showed account digits (L21).
 - **What I would do differently:** measure latency on the deployed service from the first model call, have someone else write part of the evaluation cases, and agree the latency target with the client before building five sequential and parallel model steps.
 
@@ -60,8 +62,8 @@ Gaps: the alarm notifies nobody; it is a count, not a rate; a confident wrong an
 |---|---|---|
 | CloudWatch dashboard | [m5-7](../evidence/screenshots/m5-7-dashboard.png) | The six panels after the drill; fallback rate 100% while the fault was live |
 | Alarm | [history](../evidence/screenshots/m5-6-alarm-history.png), [settings](../evidence/screenshots/m5-6-alarm-graph.png) | In alarm 02:09:18, OK 02:14:18 UTC |
-| Running console (Lambda) | [m5-10](../evidence/screenshots/m5-10-lambda.png) | The function, its URL and the image tagged `6cae2fe` |
-| Container registry | [m5-11](../evidence/screenshots/m5-11-ecr.png) | Images tagged by commit; `6cae2fe` running, `c2f564a` kept for rollback |
+| Running console (Lambda) | [m5-10](../evidence/screenshots/m5-10-lambda.png) | The function, its URL and the image tagged `0a0d51d` |
+| Container registry | [m5-11](../evidence/screenshots/m5-11-ecr.png) | Images tagged by commit; `0a0d51d` running, `6cae2fe` and `c2f564a` kept for rollback |
 | Log and audit records | [m5-8](../evidence/screenshots/m5-8-audit-records.png) | Granted records, and two refusals of CLM-003 to ADJ-101 (`NOT_ASSIGNED`) |
 | Running service | [m5-9](../evidence/screenshots/m5-9-claims-queue.png) | The adjuster page listing only ADJ-101's claims |
 | CI run | | **To be taken** on the submitted commit |

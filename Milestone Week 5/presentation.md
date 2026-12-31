@@ -37,9 +37,9 @@ A first-pass claims co-pilot. It drafts; a licensed adjuster decides.
 
 | Code | Model | People |
 |---|---|---|
-| Access, dates, deductible, payout, approval limit | Does the wording cover this? Is the story consistent? | Every final outcome |
+| Access, dates, deductible, payout arithmetic, approval limit | Does the wording cover this? Is the story consistent? | Every final outcome |
 
-> Say: text inside a claim file cannot change anything in the first column.
+> Say: one exception we found. The model's cited clauses could decide which policy limit the payout used. It is on the "not done" slide.
 
 ---
 
@@ -54,8 +54,9 @@ A first-pass claims co-pilot. It drafts; a licensed adjuster decides.
 - 148 of 150 test claims correct
 - No wrong approval, no data from another claim
 - Fraud: 23 of 23 found, no false alarms in 122
-- Both misses went to manual review
-- Speed: 95% of claims within 16.7 s in testing; target 30 s
+- One miss went to manual review
+- One miss was an approval for $0 instead of $2,850
+- Speed: 95% of claims within 16.9 s in testing; target 30 s
 
 > Say: we wrote these test claims ourselves. Your QA lead should check a sample before you rely on the figure.
 
@@ -65,7 +66,7 @@ A first-pass claims co-pilot. It drafts; a licensed adjuster decides.
 
 - We broke a release on purpose
 - Alarm, rollback, verified: **3 min 46 s** from the alarm
-- Nothing wrong was approved; claims went to manual review
+- In the drill, nothing wrong was approved; claims went to manual review
 
 > Say: the alarm does not yet message anyone. That has to be added before real use.
 
@@ -73,6 +74,7 @@ A first-pass claims co-pilot. It drafts; a licensed adjuster decides.
 
 ## 8. What is not done
 
+- **Known bug:** an approval can pay $0 and skip the senior approval. A fix is written, not yet released
 - No adjuster has yet measured how often they agree with the drafts
 - Simulated systems only, not connected to yours
 - We used Anthropic's model, not OpenAI's as the statement of work says
@@ -86,7 +88,8 @@ A first-pass claims co-pilot. It drafts; a licensed adjuster decides.
 1. The speed target: 30 s for the pilot, changed from 15 s
 2. The change of model provider and 30-day log retention
 3. Adjusters and a QA lead to review at least 30 drafts
-4. Sign-off, or the list of what must be done first
+4. Release of the payout fix, and a check of every approved amount until then
+5. Sign-off, or the list of what must be done first
 
 ---
 

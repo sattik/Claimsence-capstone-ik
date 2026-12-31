@@ -2,6 +2,8 @@
 
 A claims adjudication co-pilot for a motor insurer: it drafts a first decision with cited evidence, and a licensed adjuster confirms every outcome. Synthetic data only.
 
+**Known bug:** an approved claim can be paid $0 instead of the amount owed. See [KNOWN_ISSUES.md](KNOWN_ISSUES.md).
+
 ## Where things are
 
 | Item | File |

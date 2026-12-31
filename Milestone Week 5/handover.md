@@ -1,6 +1,8 @@
 # ClaimSense AI: handover pack
 
-For the client: Head of Claims Operations, Senior Claims QA Lead, CISO / InfoSec, and whoever will run the service. Status on 2026-12-29. All data is synthetic.
+For the client: Head of Claims Operations, Senior Claims QA Lead, CISO / InfoSec, and whoever will run the service. Status on 2026-12-30. All data is synthetic.
+
+**Known bug:** an approved claim can be paid $0 instead of the amount owed, which also skips the senior approval. It is in the delivered code and the deployed service. Check the amount on every approval. See [KNOWN_ISSUES.md](../KNOWN_ISSUES.md).
 
 ## What you are receiving
 
@@ -15,6 +17,7 @@ A claims co-pilot that drafts a first decision (approve, deny, refer for fraud, 
 | Pricing and risk register | [Week 2 document](../Milestone%20Week%202/Claimsence%20milestone%20week%202.md) |
 | Architecture | [architecture.md](../Milestone%20Week%202/architecture.md) |
 | Decisions and their reasons | [DECISIONS.md](../DECISIONS.md) |
+| Known issues | [KNOWN_ISSUES.md](../KNOWN_ISSUES.md) |
 | Failures met and how they were fixed | [LEARNINGS.md](../LEARNINGS.md) |
 | Code: contracts, grounding, pipeline, access | [Week 2](../Milestone%20Week%202/), [Week 3](../Milestone%20Week%203/), [Week 4](../Milestone%20Week%204/) |
 | 150 evaluation cases | [cases_v2.json](../Milestone%20Week%202/cases_v2.json) |
@@ -31,15 +34,15 @@ A claims co-pilot that drafts a first decision (approve, deny, refer for fraud, 
 | Criterion (statement of work) | Threshold | Result | Status |
 |---|---|---|---|
 | Decision accuracy | ≥ 92% | 148 of 150 (98.7%) | Met, with the limit below |
-| Deterministic checks (date, payout) | 100% | No wrong payout or date result in the passing run; both misses went to manual review | Met on these cases |
+| Deterministic checks (date, payout) | 100% | One wrong payout on the final run: EVAL-026 approved with $0 instead of $2,850 ([run](https://github.com/sattik/Claimsence-capstone-ik/actions/runs/52681963482)) | **Not met** (KI-1) |
 | Fraud routing: recall, false positives | ≥ 90%, ≤ 15% | 23 of 23; 0 of 122 | Met |
 | Entitlement refusal and leakage | 100%, 0 leaks | All refusal and leakage cases passed | Met |
-| Senior approval over $2,000 | 100% | Enforced in code and tested | Met |
+| Senior approval over $2,000 | 100% | Enforced in code on the calculated amount; EVAL-026 was calculated as $0, so none was asked | **Not met** for that case (KI-1) |
 | Attribution | 100% | Every response states `decided_by` | Met |
-| Latency p95 per claim | ≤ 30 s on the deployed system | 16.7 s in CI; not yet measured across the suite on the deployed system | Met in CI |
+| Latency p95 per claim | ≤ 30 s on the deployed system | 16.9 s in CI; not yet measured across the suite on the deployed system | Met in CI |
 | Adjuster confirmation rate | ≥ 85% of at least 30 claims | No adjuster has reviewed drafts | **Not measured** |
 | Operability by a first-time operator | All 4 procedures, unaided | Runbook written; no unaided walkthrough yet | **Not yet shown** |
-| Reproducible evidence on the final commit | Passes gate | The gate runs when the final commit reaches `main`: see the [CI run](https://github.com/sattik/Claimsence-capstone-ik/actions/workflows/ci.yml) for the commit tagged `final` | **See that run** |
+| Reproducible evidence on the final commit | Passes gate | Gate passed on `0f955eb`, tagged `final`: 148 of 150 ([run](https://github.com/sattik/Claimsence-capstone-ik/actions/runs/52681963482)). Its rules did not check payout amounts | Met, with KI-1 |
 
 **The limit on accuracy:** the same author wrote the system and the test cases. A Senior Claims QA Lead should check a sample of the expected answers before relying on the figure.
 
@@ -58,6 +61,7 @@ These need your agreement, through change control, before sign-off.
 
 | Item | Effect | Suggested action |
 |---|---|---|
+| An approval can pay $0 (KI-1) | A claimant is underpaid and the senior approval is skipped | Check every approved amount; merge and deploy the fix in the next version |
 | The alarm notifies nobody | A failure is seen only if someone looks | Add email or chat notification before real use |
 | No unaided operator walkthrough | Gaps in the runbook may remain | Have a person who did not build it run all four procedures |
 | The adjuster page loads without a token | It holds no claim data; every data request is checked | CISO to accept ([ADR-015](../DECISIONS.md)) |
