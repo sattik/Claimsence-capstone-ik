@@ -9,7 +9,7 @@ Last updated: 2026-12-30
 | Section | Done | Total |
 |---|---|---|
 | Milestone 1: Discovery and scoping | 5 | 5 |
-| Milestone 2: SoW, pricing, architecture | 6 | 7 |
+| Milestone 2: SoW, pricing, architecture | 7 | 7 |
 | Submission 1: Checkpoint | 1 | 4 |
 | Milestone 3: Production agents | 5 | 5 |
 | Milestone 4: Integration and access control | 5 | 5 |
@@ -24,7 +24,7 @@ Last updated: 2026-12-30
 
 **Model:** Claude Sonnet 5.6 through the Anthropic API (`ANTHROPIC_API_KEY` in `.env` and in GitHub secrets; PR #9). Final CI gate on `main` (commit 0f955eb, [run](https://github.com/sattik/Claimsence-capstone-ik/actions/runs/52681963482)): 148/150, no wrong approval or access leak, image pushed to GHCR. A full run of 150 cases costs about $6, and every push to `main` runs one. Put `[skip ci]` in the pull request title for docs-only changes.
 
-**Latency:** target p95 ≤ 30 s (ADR-014), 16.9 s in the final gate. **Open:** AWS setup (M2.7) is deferred.
+**Latency:** target p95 ≤ 30 s (ADR-014), 16.9 s in the final gate.
 
 ## Milestone 1: Discovery and scoping (Week 1)
 
@@ -42,7 +42,7 @@ Last updated: 2026-12-30
 - [x] M2.4 Risk register: five risks with likelihood, impact, mitigation
 - [x] M2.5 Typed input and output contracts for all three systems, with idempotency rules
 - [x] M2.6 Synthetic data shapes for claims, policies, documents (`contracts.py` and 20 validating cases)
-- [ ] M2.7 AWS account provisioned, resources evidenced (**deferred**; account exists)
+- [x] M2.7 AWS account provisioned, resources evidenced (`evidence/m4-aws-resources.md`, and the Lambda and registry screenshots in `evidence/`)
 
 ## Fixes found in review
 
