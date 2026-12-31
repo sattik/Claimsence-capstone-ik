@@ -15,7 +15,8 @@ A claims co-pilot that drafts a first decision (approve, deny, refer for fraud, 
 | Engagement charter, stakeholder map, RACI, success criteria | [Milestone Week 1](../Milestone%20Week%201/Claimsence%20milestone%20week%201.md) |
 | Statement of work | [SoW.pdf](../Milestone%20Week%202/SoW.pdf) |
 | Pricing and risk register | [Week 2 document](../Milestone%20Week%202/Claimsence%20milestone%20week%202.md) |
-| Architecture | [architecture.md](../Milestone%20Week%202/architecture.md) |
+| Architecture, as designed | [architecture.md](../Milestone%20Week%202/architecture.md) |
+| Architecture, as built | [architecture-as-built.md](architecture-as-built.md) |
 | Decisions and their reasons | [DECISIONS.md](../DECISIONS.md) |
 | Known issues | [KNOWN_ISSUES.md](../KNOWN_ISSUES.md) |
 | Failures met and how they were fixed | [LEARNINGS.md](../LEARNINGS.md) |

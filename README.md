@@ -13,7 +13,8 @@ A claims adjudication co-pilot for a motor insurer: it drafts a first decision w
 | Failures, evidence and fixes | [LEARNINGS.md](LEARNINGS.md) |
 | Milestone 1: charter, RACI, success criteria | [Milestone Week 1](Milestone%20Week%201/) |
 | Statement of work | [SoW.pdf](Milestone%20Week%202/SoW.pdf) |
-| Architecture | [architecture.md](Milestone%20Week%202/architecture.md) |
+| Architecture, as designed | [architecture.md](Milestone%20Week%202/architecture.md) |
+| Architecture, as built | [architecture-as-built.md](Milestone%20Week%205/architecture-as-built.md) |
 | Pricing and risk register | [Week 2 document](Milestone%20Week%202/Claimsence%20milestone%20week%202.md) |
 | Typed contracts | [contracts.py](Milestone%20Week%202/contracts.py) |
 | Policy clause corpus | [policy_clauses.json](Milestone%20Week%202/policy_clauses.json) |
