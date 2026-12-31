@@ -36,7 +36,7 @@ Last updated: 2026-12-30
 
 ## Milestone 2: SoW, pricing and architecture (Week 2)
 
-- [x] M2.1 Statement of work, two pages (`SoW.pdf`; vendor and client names still to fill in)
+- [x] M2.1 Statement of work, two pages (`SoW.pdf`)
 - [x] M2.2 Architecture diagram: every data flow labelled, code vs model boundary marked
 - [x] M2.3 Pricing model with assumptions
 - [x] M2.4 Risk register: five risks with likelihood, impact, mitigation
