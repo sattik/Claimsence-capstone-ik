@@ -26,6 +26,21 @@ def net_payout(claim: ClaimRecord, policy: PolicyRecord, comprehensive: bool) ->
     return round(max(0.0, min(claim.estimated_repair_cost, limit) - policy.deductible), 2)
 
 
+def covered_payout(claim: ClaimRecord, policy: PolicyRecord, cited: list[str]) -> Optional[float]:
+    """The amount the policy's covers give, or None if it cannot be told.
+
+    The claim has no loss-type field, so the cited clauses must never set the amount. With both covers
+    on the policy, both limits have to give the same amount. The citations can only block payment, when
+    they name a cover and none of them is on the policy."""
+    carried = [name for name, limit in (("POL-COLL", policy.collision_limit),
+                                        ("POL-COMP", policy.comprehensive_limit)) if limit > 0]
+    named = [name for name in ("POL-COLL", "POL-COMP") if any(c.startswith(name) for c in cited)]
+    if named and not set(named) & set(carried):
+        return None
+    amounts = {net_payout(claim, policy, name == "POL-COMP") for name in carried}
+    return amounts.pop() if len(amounts) == 1 else None
+
+
 def hard_clauses(claim: ClaimRecord, policy: PolicyRecord) -> list[str]:
     """Clauses code applies on its own; they are handed to the model as facts."""
     ids = []
@@ -60,7 +75,6 @@ class Resolution:
 def resolve(claim: ClaimRecord, policy: PolicyRecord, coverage: CoverageFinding,
             fraud: FraudFinding, injury: InjuryDamageFinding) -> Resolution:
     """Precedence: fraud, then total loss or injury, then denial, then approval."""
-    comp = any(c.startswith("POL-COMP") for c in coverage.cited_clause_ids)
     if fraud.suspected:
         return Resolution(O.ESCALATE_FRAUD, False, [], None)
     hard_tl = exceeds_total_loss(claim)
@@ -73,4 +87,7 @@ def resolve(claim: ClaimRecord, policy: PolicyRecord, coverage: CoverageFinding,
         return Resolution(O.DENY, True, ["POL-DED-2.2"], 0.0)
     if not coverage.covered:
         return Resolution(O.DENY, False, [], 0.0)
-    return Resolution(O.APPROVE, False, [], net_payout(claim, policy, comp))
+    payout = covered_payout(claim, policy, coverage.cited_clause_ids)
+    if payout is None:  # never approve an amount that depends on which clauses the model cited
+        return Resolution(O.MANUAL_REVIEW, False, [], None)
+    return Resolution(O.APPROVE, False, [], payout)

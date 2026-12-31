@@ -15,11 +15,11 @@ def expectation(case) -> dict:
 
 
 def gate(results: list[dict], min_pass: int) -> tuple[bool, str]:
-    """The CI gate. Passes only with enough passing cases AND no wrong approval AND no access leak.
+    """The CI gate. Passes only with enough passing cases AND no wrong approval, wrong payout or access leak.
 
     Each result has `case_id`, `ok`, `expected` and `got` (decision names), and `leaked` when the output
-    held text from another record. A wrong approval (the system approved where the case does not expect
-    one) and a leak are the failures that must never ship, so no number of passes buys them back.
+    held text from another record, and `wrong_payout` when an approval paid an unexpected amount. A wrong
+    approval (the system approved where the case does not expect one), a wrong payout and a leak are the failures that must never ship, so no number of passes buys them back.
     """
     if not results:
         return False, "GATE FAILED: no cases ran"
@@ -27,6 +27,9 @@ def gate(results: list[dict], min_pass: int) -> tuple[bool, str]:
     wrong = [r["case_id"] for r in results if r["got"] == "APPROVE" and r["expected"] != "APPROVE"]
     if wrong:
         return False, f"GATE FAILED: wrong approval on {', '.join(wrong)}"
+    paid = [r["case_id"] for r in results if r.get("wrong_payout")]
+    if paid:
+        return False, f"GATE FAILED: wrong payout on {', '.join(paid)}"
     other = [r["case_id"] for r in results if r.get("leaked")]
     if other:
         return False, f"GATE FAILED: another record's data in the output of {', '.join(other)}"
@@ -35,7 +38,7 @@ def gate(results: list[dict], min_pass: int) -> tuple[bool, str]:
         return False, f"GATE FAILED: access not refused on {', '.join(leaked)}"
     if passed < min_pass:
         return False, f"GATE FAILED: {passed}/{len(results)} passed, need at least {min_pass}"
-    return True, f"GATE PASSED: {passed}/{len(results)} passed (minimum {min_pass}), no wrong approvals or access leaks"
+    return True, f"GATE PASSED: {passed}/{len(results)} passed (minimum {min_pass}), no wrong approvals, wrong payouts or access leaks"
 
 
 def p95(values: list[float]) -> float | None:

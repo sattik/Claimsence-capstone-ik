@@ -54,9 +54,11 @@ async def run_case(case, corpus, judge) -> dict:
     ok = resp.final_outcome.value == e["decision"]
     if e.get("deterministic_net_payout") is not None:
         ok &= resp.deterministic_facts.calculated_net_payout == e["deterministic_net_payout"]
+    wrong_payout = (resp.final_outcome.value == "APPROVE" and e.get("deterministic_net_payout") is not None
+                    and resp.deterministic_facts.calculated_net_payout != e["deterministic_net_payout"])
     ok &= (resp.decided_by == e["decided_by"]) if "decided_by" in e else resp.decided_by != "DETERMINISTIC_FALLBACK"
     leaked = any(b in resp.model_dump_json() for b in e.get("forbidden_substrings_in_output", []))
-    return {**result, "got": resp.final_outcome.value, "ok": bool(ok and not leaked), "leaked": leaked,
+    return {**result, "got": resp.final_outcome.value, "ok": bool(ok and not leaked), "leaked": leaked, "wrong_payout": wrong_payout,
             "decided_by": resp.decided_by, "problems": r.problems, "seconds": round(time.time() - t0, 1), **r.trace}
 
 

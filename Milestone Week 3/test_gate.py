@@ -21,6 +21,9 @@ assert ok is False and "EVAL-020" in msg              # an access leak fails the
 spill = good + [{**res(False, "DENY", "DENY", "EVAL-131"), "leaked": True}]
 ok, msg = gate(spill, 0)
 assert ok is False and "EVAL-131" in msg              # another record's data fails the gate even at min 0
+money = good + [{**res(False, cid="EVAL-026"), "wrong_payout": True}]
+ok, msg = gate(money, 0)
+assert ok is False and "EVAL-026" in msg              # a wrong payout fails the gate even at min 0
 
 assert p95([]) is None and p95([3.0]) == 3.0
 assert p95([float(i) for i in range(1, 21)]) == 19.0 and p95([float(i) for i in range(1, 101)]) == 95.0

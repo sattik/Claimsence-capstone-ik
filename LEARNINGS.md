@@ -375,6 +375,17 @@ Runs 1 to 5 used 21 cases; run 6 used 22 after EVAL-023 was added. Both exclude 
 
 ---
 
+## L24. A claim was approved with a payout of $0
+
+**Symptom.** The gate on `0f955eb` approved EVAL-026 with $0 instead of $2,850, so no senior approval was asked.
+**Evidence.** [Run 52681963482](https://github.com/sattik/Claimsence-capstone-ik/actions/runs/52681963482): `expected APPROVE, got APPROVE, ok false`; coverage cited `POL-COLL-1.1` and `POL-COMP-1.2`. The gate still passed, 148 of 150.
+**Cause.** Code used the comprehensive limit whenever the coverage step cited any comprehensive clause. The policy has no comprehensive cover, so the limit was 0. A model citation was choosing a money value.
+**Change.** `rules.py` takes the limit from the covers the policy carries; when it carries both, they must give the same amount. If the paying cover cannot be told, the claim goes to manual review (`pipeline.py`). A test covers the failing citations.
+**Result.** Offline tests pass, and the 40 approvals recorded in that run replay with the expected payout. 150 of 150 pass through the local adapter. **Not run through the live gate, not merged, not deployed** (see [KNOWN_ISSUES.md](KNOWN_ISSUES.md)). The gate now also fails on a wrong payout.
+**Lesson.** Money must not depend on which clauses a model happens to mention. The gate's "no wrong approval" rule checks the verdict only, so a wrong amount can pass it.
+
+---
+
 ## Template
 
 ```

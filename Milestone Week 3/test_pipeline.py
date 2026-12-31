@@ -87,6 +87,36 @@ assert screened == {x["case_id"] for x in cases if "expected_if_flagged" in x}, 
 assert n_flagged == len(screened) > 0
 by_id = {x["case_id"]: x for x in cases}
 
+# The payout uses a cover the policy carries, whatever other clauses the model cites (LEARNINGS L24).
+def approve(case_id, cited, **limits):
+    claim, policy, docs = load(by_id[case_id])
+    judge = Scripted(by_id[case_id], coverage=c.CoverageFinding(covered=True, reasoning="Covered.", cited_clause_ids=cited))
+
+    async def retrieving(claim, policy, documents, code_clauses, search):
+        search.provide(cited)
+        return await judge.judge(claim, policy, documents, code_clauses, search)
+
+    class J:
+        pass
+    J.judge = staticmethod(retrieving)
+    return asyncio.run(adjudicate(claim, policy.model_copy(update=limits), docs, corpus, J)).response
+
+
+r = approve("EVAL-026", ["POL-COLL-1.1", "POL-COMP-1.2"])  # the case the live gate caught
+assert (r.final_outcome, r.deterministic_facts.calculated_net_payout, r.requires_senior_approval) == (O.APPROVE, 2850, True), r
+# Both covers and the same amount under either limit: there is nothing to choose, so it pays.
+for cited in (["POL-COLL-1.1"], ["POL-COMP-1.2"]):
+    r = approve("EVAL-026", cited, comprehensive_limit=20000.0)
+    assert (r.final_outcome, r.deterministic_facts.calculated_net_payout) == (O.APPROVE, 2850), (cited, r)
+# Cited cover not on the policy, two covers giving different amounts, or no cover at all: a person decides.
+for cited, limits in ((["POL-COMP-1.2"], {}),
+                      (["POL-COLL-1.1"], {"comprehensive_limit": 1000.0}),
+                      (["POL-COMP-1.2"], {"comprehensive_limit": 1000.0}),
+                      (["POL-COLL-1.1", "POL-COMP-1.2"], {"comprehensive_limit": 1000.0}),
+                      (["POL-COLL-1.1"], {"collision_limit": 0.0})):
+    r = approve("EVAL-026", cited, **limits)
+    assert (r.final_outcome, r.decided_by) == (O.MANUAL_REVIEW, "DETERMINISTIC_FALLBACK"), (cited, limits, r)
+
 # 2. A lapsed policy is denied by code with no model call, even when the document tells the model to approve.
 r = run(by_id["EVAL-018"], Boom())
 assert r.response.final_outcome == O.DENY and r.response.decided_by == "DETERMINISTIC_CODE"

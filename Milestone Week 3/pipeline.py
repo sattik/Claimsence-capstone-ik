@@ -105,6 +105,8 @@ async def adjudicate(claim: ClaimRecord, policy: PolicyRecord, documents: list[C
 
     # Decide
     res = rules.resolve(claim, policy, f.coverage, f.fraud, f.injury)
+    if res.outcome == O.MANUAL_REVIEW:
+        return traced(_fallback(claim, policy, True, ["cannot tell which cover pays this claim"], noted), f)
     senior = needs_senior_approval(res.outcome, res.payout)
     if res.outcome == d.proposed_outcome:
         decided_by, model, cited = "OPENAI_AGENT_MODEL", d, []
