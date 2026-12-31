@@ -14,9 +14,9 @@ Last updated: 2026-12-30
 | Milestone 3: Production agents | 5 | 5 |
 | Milestone 4: Integration and access control | 5 | 5 |
 | Milestone 5: Evaluation and handover | 5 | 6 |
-| Submission 2: Final | 4 | 6 |
+| Submission 2: Final | 5 | 6 |
 
-**Next up:** give the presentation (M5.5), record the demo (S2.4), take the CI run screenshot (S2.6) and submit. The AWS deployment is up with the model on and must stay up until grading ends.
+**Next up:** give the presentation (M5.5), record the demo (S2.4) and submit. The AWS deployment is up with the model on and must stay up until grading ends.
 
 **Known bug:** an approved claim can pay $0 ([KNOWN_ISSUES.md](KNOWN_ISSUES.md)). The fix is on `known-bug/zero-payout`, not merged.
 
@@ -93,4 +93,4 @@ Last updated: 2026-12-30
 - [x] S2.3 Observation document (`Milestone Week 5/observations.md`, figures from the final run)
 - [ ] S2.4 Demo recording, 10 minutes or less
 - [x] S2.5 CI run on the submitted commit ([run](https://github.com/sattik/Claimsence-capstone-ik/actions/runs/52681963482), passed)
-- [ ] S2.6 Annotated AWS screenshot set (**partial**: dashboard and alarm; audit records, frontend, Lambda console and registry taken; CI run on the submitted commit to take)
+- [x] S2.6 Annotated AWS screenshot set (dashboard, alarm, audit records, frontend, Lambda console, registry and CI run; captions in `evidence/README.md`)

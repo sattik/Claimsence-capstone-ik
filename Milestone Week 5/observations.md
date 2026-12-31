@@ -66,4 +66,4 @@ Gaps: the alarm notifies nobody; it is a count, not a rate; a confident wrong an
 | Container registry | [m5-11](../evidence/screenshots/m5-11-ecr.png) | Images tagged by commit; `0a0d51d` running, `6cae2fe` and `c2f564a` kept for rollback |
 | Log and audit records | [m5-8](../evidence/screenshots/m5-8-audit-records.png) | Granted records, and two refusals of CLM-003 to ADJ-101 (`NOT_ASSIGNED`) |
 | Running service | [m5-9](../evidence/screenshots/m5-9-claims-queue.png) | The adjuster page listing only ADJ-101's claims |
-| CI run | | **To be taken** on the submitted commit |
+| CI run | [run list](../evidence/screenshots/m5-12-ci-runs.png), [gate job](../evidence/screenshots/m5-13-ci-gate.png), [image push](../evidence/screenshots/m5-14-ci-push.png) | [Run 52681963482](https://github.com/sattik/Claimsence-capstone-ik/actions/runs/52681963482) (CI #19) passed on `0f955eb`, the commit tagged `final`: offline tests, the live gate, then the image push to GHCR |

@@ -41,6 +41,22 @@ fields @timestamp, user_id, action, resource, result, reason
 
 ![Container registry](screenshots/m5-11-ecr.png)
 
+## Milestone 5, CI run on the submitted commit
+
+[Run 52681963482](https://github.com/sattik/Claimsence-capstone-ik/actions/runs/52681963482) on `0f955eb`, the commit tagged `final`. The browser bookmarks bar is cut out of these three images. The gate passed 148 of 150; one of the two failed cases is the known payout bug ([KI-1](../KNOWN_ISSUES.md)).
+
+**Run list:** CI #19 passed on `main` at commit `0f955eb`.
+
+![CI run list](screenshots/m5-12-ci-runs.png)
+
+**Live evaluation gate:** the job succeeded, with all three jobs of the run shown as passed.
+
+![Evaluation gate job](screenshots/m5-13-ci-gate.png)
+
+**Image push:** runs only after the gate passes, and succeeded.
+
+![Image push job](screenshots/m5-14-ci-push.png)
+
 ## Milestone 4, access control and audit (deployed to us-east-1 on 2026-12-29, then torn down)
 
 Account numbers are redacted. The function URL and pool shown here no longer exist.
